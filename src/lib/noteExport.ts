@@ -9,6 +9,7 @@ import { t } from '@/lib/i18n';
 import type { Note } from '@/types';
 import { renderNoteHtml } from '@/components/notes/KatexPreview';
 import { slugifyFilename } from '@/lib/utils';
+import { COLOR_RE, HIGHLIGHT_RE, NOTE_COLORS, STRIKE_RE, colorByName } from '@/lib/noteMarks';
 import { ALIASES, Evaluator, addr, colName, formatValue, newDoc, parseDoc, type Cell, type NumberFormat, type SheetDoc } from '@/lib/sheet/engine';
 
 export type ExportFormat = 'md' | 'pdf' | 'docx' | 'xlsx' | 'csv' | 'original';
@@ -41,7 +42,14 @@ export async function exportNote(note: Note, format: ExportFormat): Promise<void
   }
   if (format === 'md') return downloadBlob(new Blob([note.content], { type: 'text/markdown;charset=utf-8' }), `${base(note)}.md`);
   if (format === 'docx') return downloadBlob(await markdownToDocx(note.title, note.content), `${base(note)}.docx`);
-  return htmlToPdf(`<h1 class="text-2xl font-semibold mb-4">${escapeHtml(note.title || 'Not')}</h1>${renderNoteHtml(note.content)}`, `${base(note)}.pdf`);
+  return htmlToPdf(noteHtml(note), `${base(note)}.pdf`);
+}
+
+const noteHtml = (note: Note) => `<h1 class="text-2xl font-semibold mb-4">${escapeHtml(note.title || 'Not')}</h1>${renderNoteHtml(note.content)}`;
+
+/** The text note as the same A4 PDF "Notu indir" produces (Önizleme › PDF görünümü). */
+export async function notePdfBytes(note: Note): Promise<Uint8Array> {
+  return new Uint8Array(await (await htmlToPdfBlob(noteHtml(note))).arrayBuffer());
 }
 
 function escapeHtml(s: string) {
@@ -69,10 +77,15 @@ const PRINT_VARS: Record<string, string> = {
 };
 
 async function htmlToPdf(html: string, fileName: string, landscape = false) {
+  downloadBlob(await htmlToPdfBlob(html, landscape), fileName);
+}
+
+async function htmlToPdfBlob(html: string, landscape = false): Promise<Blob> {
   const [{ jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas-pro')]);
   const widthPx = landscape ? 1040 : 760;
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
+  host.className = 'paper';
   Object.assign(host.style, { position: 'fixed', left: '-10000px', top: '0', width: `${widthPx}px`, padding: '0', background: '#fff', color: '#111827' });
   for (const [k, v] of Object.entries(PRINT_VARS)) host.style.setProperty(k, v);
   host.innerHTML = `<div class="prose max-w-none text-body" style="font-size:14px;line-height:1.6">${html}</div>`;
@@ -111,7 +124,7 @@ async function htmlToPdf(html: string, fileName: string, landscape = false) {
       first = false;
       start = end;
     }
-    downloadBlob(pdf.output('blob'), fileName);
+    return pdf.output('blob');
   } finally {
     host.remove();
   }
@@ -126,6 +139,25 @@ async function markdownToDocx(title: string, md: string): Promise<Blob> {
   type Run = InstanceType<typeof d.TextRun> | InstanceType<typeof d.ExternalHyperlink>;
   const runs = (text: string, extra: { bold?: boolean; italics?: boolean } = {}): Run[] => {
     const out: Run[] = [];
+    // Fosforlu / renkli / üstü çizili first: their own text is written as plain runs.
+    // shortcut: bold or italics inside a colour mark stay as typed (**…**) in Word; parse nested runs if asked.
+    const marks = new RegExp(`${HIGHLIGHT_RE.source}|${COLOR_RE.source}|${STRIKE_RE.source}`, 'giu');
+    if (marks.test(text)) {
+      marks.lastIndex = 0;
+      const out: Run[] = [];
+      let at = 0;
+      for (let m = marks.exec(text); m; m = marks.exec(text)) {
+        if (m.index > at) out.push(...runs(text.slice(at, m.index), extra));
+        const [, hlName, hlBody, colBody, colName, strikeBody] = m;
+        const color = NOTE_COLORS.find((c) => c.id === colorByName(hlName ?? colName ?? '')) ?? NOTE_COLORS.find((c) => c.id === 'yellow')!;
+        if (hlBody !== undefined) out.push(new d.TextRun({ text: hlBody, highlight: color.docxHighlight, ...extra }));
+        else if (colBody !== undefined) out.push(new d.TextRun({ text: colBody, color: color.text, ...extra }));
+        else out.push(new d.TextRun({ text: strikeBody, strike: true, ...extra }));
+        at = m.index + m[0].length;
+      }
+      if (at < text.length) out.push(...runs(text.slice(at), extra));
+      return out;
+    }
     const re = /(\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\$([^$\n]+)\$|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
     let last = 0;
     for (let m = re.exec(text); m; m = re.exec(text)) {

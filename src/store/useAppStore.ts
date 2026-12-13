@@ -28,6 +28,8 @@ import { formatCurrencyTRY, generateId, toLocalDateString } from '@/lib/utils';
 import { playNotificationSound, resetNotificationSound } from '@/lib/notificationSound';
 import { CORP_MODULE_LABEL, ENTITY_MODULE, canEdit, isCorporate, type CorpModule } from '@/lib/corporate';
 import { responseError, thrownError } from '@/lib/errors';
+import { offlineDel, offlineGet, offlineSet } from '@/lib/offlineDb';
+import { mergeRecord } from '@/lib/offlineMerge';
 import {
   DEFAULT_EXCHANGE_RATES,
   fetchLiveExchangeRates,
@@ -53,6 +55,8 @@ interface AppState {
   isAuthenticated: boolean;
   isLoadingAuth: boolean;
   isLoadingData: boolean;
+  /** Çevrimdışı mod: no connection, changes waiting on this device, or being sent now. */
+  sync: SyncState;
   checkAuth: (force?: boolean) => Promise<void>;
   logout: (all?: boolean) => Promise<void>;
   switchAccount: (userId: string) => Promise<string | null>;
@@ -151,7 +155,10 @@ interface AppState {
 let isAuthCheckStarted = false;
 let isAuthInitialized = false;
 
+export type SyncState = { offline: boolean; pending: number; syncing: boolean };
+
 type GlobalState = {
+  sync: SyncState;
   currentUser: UserProfile | null;
   isAuthenticated: boolean;
   isLoadingAuth: boolean;
@@ -206,6 +213,7 @@ function bucket(space: Space): SpaceBucket {
 }
 
 const globalState: GlobalState = {
+  sync: { offline: false, pending: 0, syncing: false },
   currentUser: null,
   isAuthenticated: false,
   isLoadingAuth: true,
@@ -275,33 +283,267 @@ function reportSyncError(message: string) {
   pushToast({ type: 'error', title: tl('Kaydedilemedi'), message });
 }
 
-async function sendMutation(
-  entity: MutationEntity,
-  action: 'create' | 'upsert' | 'delete',
-  id?: string,
-  data?: unknown,
-  keepalive = false,
-  space: Space = 'shared'
-) {
-  inFlightMutations++;
+type MutationAction = 'create' | 'upsert' | 'delete';
+type PostResult = 'ok' | 'network' | 'auth' | 'rejected';
+
+/** One request to the server. A missing connection (or the server being restarted) is 'network'. */
+async function postMutation(entity: MutationEntity, action: MutationAction, id: string | undefined, data: unknown, space: Space, keepalive = false): Promise<PostResult> {
+  let res: Response;
+  const body = JSON.stringify({ entity, action, id, data, ...(space === 'personal' ? { personal: true } : {}) });
   try {
-    const body = JSON.stringify({ entity, action, id, data, ...(space === 'personal' ? { personal: true } : {}) });
-    const res = await fetch('/api/data/mutate', {
+    res = await fetch('/api/data/mutate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Client-Id': CLIENT_ID },
       body,
       // keepalive lets the request finish while the page unloads (browsers cap it at 64 KB).
       keepalive: keepalive && body.length < 60_000,
     });
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      reportSyncError(responseError(res, errData, tl('Son değişikliğiniz kaydedilemedi.')));
-    }
-  } catch (err) {
-    reportSyncError(thrownError(err, tl('Son değişikliğiniz kaydedilemedi.')));
+  } catch {
+    return 'network';
+  }
+  if (res.ok) {
+    applyToServerCopy(entity, action, id, data, space);
+    return 'ok';
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) return 'network';
+  const errData = await res.json().catch(() => ({}));
+  reportSyncError(responseError(res, errData, tl('Son değişikliğiniz kaydedilemedi.')));
+  return res.status === 401 ? 'auth' : 'rejected';
+}
+
+async function sendMutation(entity: MutationEntity, action: MutationAction, id?: string, data?: unknown, keepalive = false, space: Space = 'shared') {
+  // Çevrimdışı (or older offline changes still waiting): kept on this device, sent in order later.
+  if (isOffline() || outbox.length || flushing) return enqueue(entity, action, id, data, space);
+  inFlightMutations++;
+  try {
+    if ((await postMutation(entity, action, id, data, space, keepalive)) === 'network') enqueue(entity, action, id, data, space);
   } finally {
     inFlightMutations--;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Çevrimdışı mod. The workspace as the server last sent it (kept current with this tab's saved
+// changes and teammates' live ones) is stored on the device, so the app opens without a
+// connection. Changes made offline wait in an outbox; once online each record is merged with the
+// server's current version (src/lib/offlineMerge.ts), so changes from other devices are kept.
+// ---------------------------------------------------------------------------
+type Row = Record<string, unknown>;
+type OutboxEntry = { key: string; entity: MutationEntity; action: MutationAction; id?: string; data?: unknown; space: Space; base: Row | null };
+type Snapshot = { user: UserProfile; data: Row; at: number };
+
+let outbox: OutboxEntry[] = [];
+let account: string | null = null;
+let serverCopy: Row | null = null;
+let flushing = false;
+let startedOffline = false;
+let saveChain: Promise<unknown> = Promise.resolve();
+let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
+
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+const accountKeyOf = (u: UserProfile) => `${u.id}:${u.memberId ?? 'owner'}`;
+
+function setSync(patch: Partial<SyncState>) {
+  globalState.sync = { ...globalState.sync, ...patch };
+  notify();
+}
+
+function listIn(data: Row | null, entity: MutationEntity, space: Space): Row[] | null {
+  const holder = space === 'personal' ? (data?.personal as Row | undefined) : data;
+  const list = holder?.[ENTITY_STATE[entity]];
+  return Array.isArray(list) ? (list as Row[]) : null;
+}
+
+/** Applies a saved change to a copy of the server's data (the base of later offline merges). */
+function applyTo(data: Row | null, entity: MutationEntity, action: MutationAction, id: string | undefined, record: unknown, space: Space) {
+  const list = listIn(data, entity, space);
+  if (!list || !id) return;
+  const at = list.findIndex((r) => r.id === id);
+  if (action === 'delete') {
+    if (at >= 0) list.splice(at, 1);
+  } else if (record && typeof record === 'object') {
+    const next = { ...(at >= 0 ? list[at] : {}), ...(record as Row), id };
+    if (at >= 0) list[at] = next;
+    else list.push(next);
+  }
+}
+
+function applyToServerCopy(entity: MutationEntity, action: MutationAction, id: string | undefined, record: unknown, space: Space) {
+  applyTo(serverCopy, entity, action, id, record, space);
+  saveSnapshot();
+}
+
+/** Stores the server copy on the device (a little after the last change). */
+function saveSnapshot(now = false) {
+  if (!serverCopy || !account || !globalState.currentUser) return;
+  if (snapshotTimer) clearTimeout(snapshotTimer);
+  const write = () => {
+    snapshotTimer = null;
+    if (!serverCopy || !account || !globalState.currentUser) return;
+    const snap: Snapshot = { user: globalState.currentUser, data: serverCopy, at: Date.now() };
+    const key = account;
+    saveChain = saveChain.then(() => Promise.all([offlineSet(`snap:${key}`, snap), offlineSet('last', key)])).catch(() => {});
+  };
+  if (now) write();
+  else snapshotTimer = setTimeout(write, 1500);
+}
+
+function persistOutbox() {
+  globalState.sync = { ...globalState.sync, pending: outbox.length };
+  if (!account) return;
+  const key = `outbox:${account}`;
+  const copy = outbox.slice();
+  saveChain = saveChain.then(() => (copy.length ? offlineSet(key, copy) : offlineDel(key))).catch(() => {});
+}
+
+function enqueue(entity: MutationEntity, action: MutationAction, id: string | undefined, data: unknown, space: Space) {
+  const key = `${space}:${entity}:${id}`;
+  const at = outbox.findIndex((e) => e.key === key);
+  const prev = at >= 0 ? outbox[at] : null;
+  if (prev?.action === 'create' && action === 'delete') {
+    outbox.splice(at, 1); // created and deleted offline: the server never needs to know
+  } else {
+    const base = prev ? prev.base : ((listIn(serverCopy, entity, space)?.find((r) => r.id === id) as Row | undefined) ?? null);
+    const entry: OutboxEntry = { key, entity, action: prev?.action === 'create' ? 'create' : action, id, data, space, base: base ? structuredClone(base) : null };
+    if (prev) outbox[at] = entry;
+    else outbox.push(entry);
+  }
+  persistOutbox();
+  if (!globalState.sync.offline && isOffline()) globalState.sync = { ...globalState.sync, offline: true };
+  notify();
+}
+
+/** What to send for a waiting change, given the server's current data. */
+function resolveEntry(e: OutboxEntry, fresh: Row): { action: MutationAction; data?: unknown } | null {
+  const server = (listIn(fresh, e.entity, e.space)?.find((r) => r.id === e.id) as Row | undefined) ?? null;
+  if (e.action === 'delete') return server ? { action: 'delete' } : null;
+  const local = (e.data ?? {}) as Row;
+  // Deleted on another device meanwhile: the offline work is kept (recreated), not thrown away.
+  if (!server) return { action: e.action === 'create' ? 'create' : 'upsert', data: local };
+  if (!e.base) return { action: 'upsert', data: local };
+  return { action: 'upsert', data: { ...mergeRecord(e.base, local, server), updatedAt: new Date().toISOString() } };
+}
+
+/** Sends the waiting offline changes, merged with what changed on the server meanwhile. */
+async function flushOutbox() {
+  if (flushing || !outbox.length || isOffline()) return;
+  flushing = true;
+  setSync({ syncing: true });
+  let done = false;
+  try {
+    if (startedOffline) {
+      // The app was opened without a connection: the session is checked before anything is sent.
+      const me = await fetch('/api/auth/me', { cache: 'no-store' });
+      const who = await me.json().catch(() => ({}));
+      if (!who.authenticated || !who.user || accountKeyOf(who.user) !== account) {
+        pushToast({ type: 'warning', title: tl('Oturumunuzu yenileyin'), message: tl('Çevrimdışı değişiklikleriniz bu cihazda saklanıyor. Aynı hesapla yeniden giriş yaptığınızda gönderilir.') });
+        return;
+      }
+    }
+    const res = await fetch('/api/data', { cache: 'no-store' });
+    if (!res.ok) return;
+    const fresh = (await res.json()).data as Row;
+    while (outbox.length) {
+      const e = outbox[0];
+      const send = resolveEntry(e, fresh);
+      if (send) {
+        const result = await postMutation(e.entity, send.action, e.id, send.data, e.space);
+        if (result === 'network' || result === 'auth') return; // kept; tried again later
+        if (result === 'ok') applyTo(fresh, e.entity, send.action, e.id, send.data, e.space);
+      }
+      outbox.shift();
+      persistOutbox();
+    }
+    done = true;
+  } catch {
+    // Connection lost again: the rest stays waiting.
+  } finally {
+    flushing = false;
+    setSync({ syncing: false, pending: outbox.length, offline: isOffline() });
+  }
+  if (!done) return;
+  pushToast({ type: 'success', title: tl('Çevrimdışı değişiklikleriniz kaydedildi'), message: tl('Diğer cihazlarda yapılanlarla birleştirildi.') });
+  if (startedOffline) {
+    startedOffline = false;
+    checkAuth(true);
+  } else if (pendingUpserts.size === 0) {
+    loadUserData(true);
+  }
+}
+
+let watchingConnection = false;
+function watchConnection() {
+  if (watchingConnection || typeof window === 'undefined') return;
+  watchingConnection = true;
+  window.addEventListener('online', () => {
+    setSync({ offline: false });
+    flushOutbox();
+    flushPreferences();
+  });
+  window.addEventListener('offline', () => setSync({ offline: true }));
+  // Some networks come back without an 'online' event.
+  setInterval(() => {
+    if (outbox.length && !flushing && !isOffline()) flushOutbox();
+  }, 30_000);
+}
+
+/** Puts a waiting change into the in-memory state (opening the app offline shows the latest edits). */
+function applyLocal(e: OutboxEntry) {
+  const target = (e.space === 'personal' ? globalState.personal : globalState) as unknown as Row;
+  const key = ENTITY_STATE[e.entity];
+  const list = target[key];
+  if (!Array.isArray(list) || !e.id) return;
+  const rest = (list as Row[]).filter((r) => r.id !== e.id);
+  target[key] = e.action === 'delete' ? rest : [...rest, e.data as Row];
+}
+
+/** No connection at start: opens the last workspace copy stored on this device, if there is one. */
+async function startOffline(): Promise<boolean> {
+  const last = await offlineGet<string>('last');
+  const snap = last ? await offlineGet<Snapshot>(`snap:${last}`) : undefined;
+  if (!last || !snap) return false;
+  account = last;
+  outbox = (await offlineGet<OutboxEntry[]>(`outbox:${last}`)) ?? [];
+  serverCopy = snap.data;
+  globalState.currentUser = snap.user;
+  globalState.isAuthenticated = true;
+  applyServerData(structuredClone(snap.data) as WorkspaceData, false);
+  outbox.forEach(applyLocal);
+  startedOffline = true;
+  globalState.sync = { offline: true, pending: outbox.length, syncing: false };
+  watchConnection();
+  return true;
+}
+
+/** Called once the signed-in account is known: loads its waiting offline changes and sends them. */
+async function attachAccount(user: UserProfile): Promise<boolean> {
+  const key = accountKeyOf(user);
+  if (account !== key) {
+    account = key;
+    outbox = (await offlineGet<OutboxEntry[]>(`outbox:${key}`)) ?? [];
+    globalState.sync = { ...globalState.sync, pending: outbox.length };
+  }
+  watchConnection();
+  if (outbox.length) {
+    // Changes from an earlier offline session: their base is the copy stored then.
+    serverCopy = serverCopy ?? (await offlineGet<Snapshot>(`snap:${key}`))?.data ?? null;
+    await flushOutbox();
+    return true;
+  }
+  return false;
+}
+
+/** Sign-out: the workspace copy is removed from the device (not while changes still wait). */
+function forgetDevice() {
+  if (snapshotTimer) clearTimeout(snapshotTimer);
+  snapshotTimer = null;
+  const key = account;
+  serverCopy = null;
+  account = null;
+  if (!key || outbox.length) return;
+  saveChain = saveChain.then(() => Promise.all([offlineDel(`snap:${key}`), offlineDel(`outbox:${key}`), offlineDel('last')])).catch(() => {});
+  // The stored page shells (public/sw.js) hold no personal data, but go as well.
+  if (typeof caches !== 'undefined') caches.delete('lr-pages-v1').catch(() => {});
 }
 
 function mutateDB(entity: MutationEntity, action: 'create' | 'upsert' | 'delete', id?: string, data?: unknown, space: Space = 'shared') {
@@ -551,7 +793,20 @@ export function flushPreferences(keepalive = false) {
   if (!globalState.isAuthenticated || Object.keys(pendingPrefs).length === 0) return;
   const body = JSON.stringify(pendingPrefs);
   pendingPrefs = {};
-  fetch('/api/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body, keepalive }).catch(() => {});
+  const sent = JSON.parse(body) as Partial<UserPreferences>;
+  fetch('/api/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body, keepalive })
+    .then((res) => {
+      if (!res.ok) return;
+      // The stored copy opens with these preferences when there is no connection.
+      if (serverCopy) {
+        serverCopy.preferences = { ...((serverCopy.preferences as Row | undefined) ?? {}), ...sent };
+        saveSnapshot();
+      }
+    })
+    // No connection: sent again once it is back (newer changes win).
+    .catch(() => {
+      pendingPrefs = { ...sent, ...pendingPrefs };
+    });
 }
 
 function setPreference<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
@@ -599,14 +854,18 @@ const checkAuth = async (force: boolean = false) => {
       globalState.currentUser = data.user;
       globalState.isAuthenticated = true;
       startPresence();
-      await loadUserData(false, dataRequest);
+      // Changes made offline in an earlier session go out (merged) before the data is read.
+      const sentOffline = await attachAccount(data.user);
+      await loadUserData(false, sentOffline ? undefined : dataRequest);
       startRealtime();
     } else {
       globalState.currentUser = null;
       globalState.isAuthenticated = false;
     }
   } catch {
-    // No connection: show the offline page (served by the service worker) instead of the sign-in
+    // No connection: open the workspace copy stored on this device (çevrimdışı mod).
+    if (await startOffline().catch(() => false)) return;
+    // Nothing stored: show the offline page (served by the service worker) instead of the sign-in
     // page, so a signed-in user is not sent to log in again.
     if (typeof navigator !== 'undefined' && !navigator.onLine && typeof window !== 'undefined') {
       window.location.replace('/offline.html');
@@ -621,7 +880,56 @@ const checkAuth = async (force: boolean = false) => {
   }
 };
 
+type WorkspaceData = {
+  notes?: Note[];
+  tasks?: Task[];
+  kanbanCards?: KanbanCard[];
+  events?: CalendarEvent[];
+  transactions?: FinanceTransaction[];
+  customers?: Customer[];
+  folders?: FolderItem[];
+  personal?: { notes?: Note[]; folders?: FolderItem[]; transactions?: FinanceTransaction[] };
+  preferences?: unknown;
+  financeCategories?: FinanceCategoryItem[];
+};
+
+/** Puts the workspace data (from the server, or the copy stored on this device) into the state. */
+function applyServerData(d: WorkspaceData, silent: boolean) {
+  globalState.notes = d.notes || [];
+  globalState.tasks = d.tasks || [];
+  globalState.kanbanCards = d.kanbanCards || [];
+  globalState.events = d.events || [];
+  globalState.transactions = d.transactions || [];
+  globalState.customers = d.customers || [];
+  globalState.folders = d.folders || [];
+  const own = d.personal;
+  globalState.personal = {
+    ...globalState.personal,
+    notes: own?.notes || [],
+    folders: own?.folders || [],
+    transactions: own?.transactions || [],
+  };
+  globalState.preferences = parsePreferences(d.preferences);
+  if (!silent) {
+    syncPushSubscription();
+    globalState.activeFolder = startFolderFor('shared');
+    globalState.personal = { ...globalState.personal, activeFolder: startFolderFor('personal') };
+  }
+  if (globalState.preferences.exchangeMarkupTRY !== null) {
+    globalState.exchangeRates = { ...globalState.exchangeRates, markupTRY: globalState.preferences.exchangeMarkupTRY };
+  }
+  globalState.financeCategories = d.financeCategories?.length
+    ? d.financeCategories
+    : INITIAL_FINANCE_CATEGORIES;
+
+  if (globalState.notes.length > 0 && !globalState.activeNoteId) {
+    globalState.activeNoteId = globalState.notes[0].id;
+  }
+}
+
 const loadUserData = async (silent = false, request?: Promise<Response>) => {
+  // Offline changes are sent (and merged) first; a reload now would hide them.
+  if (silent && (outbox.length || flushing || isOffline())) return;
   try {
     if (!silent) {
       globalState.isLoadingData = true;
@@ -631,36 +939,10 @@ const loadUserData = async (silent = false, request?: Promise<Response>) => {
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data) {
-        globalState.notes = json.data.notes || [];
-        globalState.tasks = json.data.tasks || [];
-        globalState.kanbanCards = json.data.kanbanCards || [];
-        globalState.events = json.data.events || [];
-        globalState.transactions = json.data.transactions || [];
-        globalState.customers = json.data.customers || [];
-        globalState.folders = json.data.folders || [];
-        const own = json.data.personal;
-        globalState.personal = {
-          ...globalState.personal,
-          notes: own?.notes || [],
-          folders: own?.folders || [],
-          transactions: own?.transactions || [],
-        };
-        globalState.preferences = parsePreferences(json.data.preferences);
-        if (!silent) {
-          syncPushSubscription();
-          globalState.activeFolder = startFolderFor('shared');
-          globalState.personal = { ...globalState.personal, activeFolder: startFolderFor('personal') };
-        }
-        if (globalState.preferences.exchangeMarkupTRY !== null) {
-          globalState.exchangeRates = { ...globalState.exchangeRates, markupTRY: globalState.preferences.exchangeMarkupTRY };
-        }
-        globalState.financeCategories = json.data.financeCategories?.length
-          ? json.data.financeCategories
-          : INITIAL_FINANCE_CATEGORIES;
-
-        if (globalState.notes.length > 0 && !globalState.activeNoteId) {
-          globalState.activeNoteId = globalState.notes[0].id;
-        }
+        applyServerData(json.data, silent);
+        // Kept (and stored on the device) as the base for offline changes.
+        serverCopy = structuredClone(json.data);
+        saveSnapshot(true);
       }
     } else {
       pushToast({
@@ -735,6 +1017,8 @@ function leaveTo(path: string) {
 
 /** After Hesabı sil: drops everything in memory and goes on (another remembered account or login). */
 export function leaveDeletedAccount(switched: boolean) {
+  outbox = [];
+  forgetDevice();
   leaveTo(switched ? '/dashboard' : '/login?silindi=1');
 }
 
@@ -742,6 +1026,13 @@ export function leaveDeletedAccount(switched: boolean) {
 const logout = async (all = false) => {
   flushPendingMutations();
   flushPreferences(true);
+  // Offline changes would be lost with the signed-out session: send them first.
+  if (outbox.length) await flushOutbox();
+  if (outbox.length) {
+    pushToast({ type: 'warning', title: tl('Önce bağlantı gerekli'), message: tl('Çevrimdışı yaptığınız değişiklikler henüz gönderilmedi. İnternete bağlanınca otomatik gönderilir; sonra çıkış yapabilirsiniz.') });
+    return;
+  }
+  forgetDevice();
   let switched = false;
   try {
     const res = await fetch('/api/auth/logout', {
@@ -860,6 +1151,7 @@ function applyRealtimeEvent(evt: RealtimeEvent) {
     globalState.activity = [activity, ...globalState.activity].slice(0, 30);
     pushToast({ type: 'info', title: activity.title, message: activity.message });
   }
+  applyToServerCopy(evt.entity, evt.action, evt.id, evt.data, space);
   if (evt.action === 'delete') {
     target[key] = list.filter((r) => r.id !== evt.id);
     const b = bucket(space);
@@ -894,7 +1186,10 @@ function startRealtime() {
   };
   source.onopen = () => {
     // After a dropped connection, catch up on what was missed meanwhile.
-    if (dropped && pendingUpserts.size === 0 && inFlightMutations === 0) loadUserData(true);
+    if (dropped && pendingUpserts.size === 0 && inFlightMutations === 0) {
+      if (outbox.length) flushOutbox();
+      else loadUserData(true);
+    }
     dropped = false;
   };
 }
@@ -1848,6 +2143,7 @@ export function useAppStore(): AppState {
     isAuthenticated: globalState.isAuthenticated,
     isLoadingAuth: globalState.isLoadingAuth,
     isLoadingData: globalState.isLoadingData,
+    sync: globalState.sync,
     checkAuth,
     logout,
     switchAccount,

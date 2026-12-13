@@ -203,7 +203,19 @@
   <tr><td><code>&gt; alıntı</code></td><td>Kenarı çizgili alıntı</td></tr>
   <tr><td><code>$a^2+b^2=c^2$</code></td><td>Satır içinde formül</td></tr>
   <tr><td><code>$$\frac{1}{2}$$</code></td><td>Ortada büyük formül</td></tr>
+  <tr><td><code>==önemli==</code></td><td><mark style="background:#fde047">Sarı fosforlu kalem</mark></td></tr>
+  <tr><td><code>==yeşil:önemli==</code></td><td><mark style="background:#86efac">Yeşil fosforlu kalem</mark></td></tr>
+  <tr><td><code>[uyarı]{kırmızı}</code></td><td><span style="color:#dc2626">Kırmızı yazı</span></td></tr>
+  <tr><td><code>~~eski bilgi~~</code></td><td><s>Üstü çizili</s></td></tr>
 </table>
+<h3>Renkli yazı, fosforlu kalem ve üstünü çizme</h3>
+<p>İşaretleri ezberlemene gerek yok. Önce yazının bir kısmını seç, sonra düzenleme çubuğundaki düğmelerden birine bas:</p>
+<ul>
+  <li><b>Yazı rengi</b>: Seçtiğin yazı kırmızı, turuncu, sarı, yeşil, mavi ya da mor olur.</li>
+  <li><b>Fosforlu kalem</b>: Yazının arkası, kâğıda fosforlu kalemle çizmiş gibi renklenir. Aynı altı renk vardır.</li>
+  <li><b>Üstü çizili</b>: Yazının üstüne çizgi çekilir.</li>
+</ul>
+<div class="box tip">Renkler Önizleme’de, PDF’te ve Word (.docx) olarak indirdiğinde de görünür. Birden çok satır seçersen her satır ayrı ayrı boyanır.</div>
 <h3>Formüller ve semboller</h3>
 <p>Matematik, fizik ya da kimya formülü yazmak için <b>Semboller</b> düğmesine bas. Bir çekmece açılır. İçinde kesir, kök, integral, Yunan harfleri gibi semboller vardır. Birine dokunduğunda yazdığın yere eklenir.</p>
 <figure><img src="gorseller/notes-symbols.jpg"><figcaption>Sembol çekmecesi açıkken</figcaption></figure>
@@ -226,8 +238,13 @@
 <h3>Görünüm düğmeleri</h3>
 <ul>
   <li><b>Editör</b>: Sadece yazma alanı.</li>
-  <li><b>Bölünmüş</b>: Solda yazarsın, sağda nasıl göründüğünü anında görürsün (bilgisayarda).</li>
-  <li><b>Önizleme</b>: Sadece bitmiş hâli. Formüller güzelce çizilir.</li>
+  <li><b>Sayfa</b>: Notun, Word’deki gibi beyaz bir kâğıt üzerinde görünür. Bir paragrafa dokununca o paragraf düzenlemeye açılır; formüller ve renkler yazarken bile sayfada çizili kalır. <kbd>Esc</kbd> paragrafı kapatır, <kbd>↑</kbd> <kbd>↓</kbd> önceki ya da sonraki paragrafa geçer. Sayfanın altındaki düğme yeni paragraf ekler.</li>
+  <li><b>Önizleme</b>: Sadece bitmiş hâli. Bu sırada Semboller, Yazım, Görev Oluştur ve renk düğmeleri gizlenir. Üstteki iki seçenekten birini seç:
+    <ul>
+      <li><b>Standart</b>: Uygulamanın kendi görünümü.</li>
+      <li><b>PDF</b>: Notun, PDF olarak indirdiğinde nasıl görüneceği. Drive’da PDF açtığında olduğu gibi sayfa sayfa görünür; yakınlaştırıp uzaklaştırabilirsin.</li>
+    </ul>
+  </li>
   <li><b>Kitap</b> (Önizleme’de, tablet ve bilgisayarda): Yazın, açık bir kitap gibi iki sayfa yan yana görünür. Sayfaları oklarla ya da klavyedeki <kbd>←</kbd> <kbd>→</kbd> tuşlarıyla çevirirsin.</li>
 </ul>
 <h3>Klasörler</h3>
@@ -303,6 +320,7 @@
   <li><b>Aşağı doldur</b>: Seçili alanda <kbd>Ctrl</kbd>+<kbd>D</kbd> ilk satırı aşağı kopyalar.</li>
   <li><b>Sütun genişliği</b>: Sütun harfinin sağ kenarını sürükle.</li>
   <li>Birden fazla sayı seçtiğinde alt çubukta <b>toplam, ortalama ve sayı</b> görünür.</li>
+  <li><b>Excel / Koyu</b>: Tablo varsayılan olarak Excel gibi beyaz ve yeşil görünür. Üstteki düğmeyle uygulamanın koyu görünümüne geçebilirsin.</li>
 </ul>
 
 <!-- 7 -->
@@ -597,7 +615,8 @@
   <li><b>Ortak bilgisayarda</b> işin bitince profil menüsünden <b>Çıkış yap</b>.</li>
   <li><b>Gizli Notlar</b> şifreni kimseyle paylaşma ve unutmayacağın bir yere not et.</li>
   <li>LrDocument sana asla e-postayla <b>şifreni sormaz</b>. Böyle bir e-posta gelirse cevap verme.</li>
-  <li>Notların, dosyaların ve ayarların sunucuda sana özel bir anahtarla şifrelenir. Tarayıcında çerez ya da yerel depolama ile kişisel veri tutulmaz.</li>
+  <li>Notların, dosyaların ve ayarların sunucuda sana özel bir anahtarla şifrelenir.</li>
+  <li><b>Çevrimdışı çalışabilmek için</b> verilerinin bir kopyası kullandığın cihazda saklanır. <b>Çıkış yap</b>’a bastığında bu kopya cihazdan silinir. Ortak bir bilgisayarda işin bitince mutlaka çıkış yap.</li>
 </ul>
 
 <!-- 22 -->
@@ -607,7 +626,9 @@
 <h3>Telefonda yazdığımı bilgisayarda görebilir miyim?</h3>
 <p>Evet. Aynı hesapla girdiğin her cihazda her şey aynıdır ve değişiklikler anında gelir.</p>
 <h3>İnternet yokken çalışır mı?</h3>
-<p>Bağlantı yoksa bir uyarı sayfası görürsün. Bağlantı gelince kaldığın yerden devam edersin.</p>
+<p>Evet. Bir kez internetle giriş yaptığın cihazda uygulama bağlantı olmadan da açılır. Notlarını, görevlerini, takvimini ve finans kayıtlarını görebilir ve değiştirebilirsin. Üst çubukta <b>Çevrimdışı</b> yazar; bekleyen değişiklik varsa <b>“3 değişiklik bekliyor”</b> gibi bir sayı görünür.</p>
+<p>İnternet gelince değişikliklerin kendiliğinden gönderilir ve <b>“Çevrimdışı değişiklikleriniz kaydedildi”</b> yazar. Bu sırada başka bir cihazda yapılan değişiklikler silinmez, ikisi birleştirilir. Aynı paragrafı iki yerde farklı değiştirdiysen ikisi de notta kalır; istediğini sen silersin.</p>
+<div class="box tip">Çevrimdışıyken dosya yükleme ve Ders Takibi çalışmaz. Bekleyen değişiklik varken <b>Çıkış yap</b>’a basarsan önce internete bağlanman istenir, böylece hiçbir şey kaybolmaz.</div>
 <h3>Bir notu yanlışlıkla sildim, geri gelir mi?</h3>
 <p>Silinen notlar geri gelmez. Önemli notlarını indirerek (Bölüm 10) yedekleyebilirsin.</p>
 <h3>Bildirim gelmiyor, ne yapmalıyım?</h3>

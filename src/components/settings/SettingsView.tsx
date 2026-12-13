@@ -263,7 +263,7 @@ function PreferencesSection() {
       <InstallAppPanel />
       <Panel title={tl('Gizlilik')}>
         <ul className="space-y-2 text-xs text-subtle leading-relaxed list-disc pl-4">
-          <li>{tl('Tarayıcınızda çerez, önbellek veya yerel depolama ile hiçbir kişisel veri tutulmaz; yalnızca oturumunuzu ve dil seçiminizi tanıyan, JavaScript’in okuyamadığı çerezler vardır.')}</li>
+          <li>{tl('Çevrimdışı çalışabilmek için verilerinizin bir kopyası bu cihazın tarayıcı depolamasında tutulur ve çıkış yaptığınızda silinir. Çerez olarak yalnızca oturumunuzu ve dil seçiminizi tanıyan, JavaScript’in okuyamadığı çerezler vardır.')}</li>
           <li>{tl('Notlarınız, görevleriniz, takvim ve finans kayıtlarınız, ders bilgileriniz ve bu tercihler sunucuda size özel bir anahtarla şifrelenmiş (AES-256) olarak saklanır.')}</li>
           <li>{tl('Şifreniz geri döndürülemez biçimde (bcrypt) saklanır; kimse göremez.')}</li>
           <li>{tl('Metne çevrilen PDF, Word ve Excel dosyaları cihazınızda okunur; dosyanın kendisi sunucuya gönderilmez.')}</li>

@@ -196,6 +196,9 @@ body {
 .modal-backdrop[data-keyboard='true'] { height: var(--vv-height, 100dvh); }
 /* iPhone / iPad keyboard outside dialogs: the app fits the area above it (see KeyboardAware.tsx). */
 html[data-keyboard='true'] .app-shell { height: var(--vv-height, 100dvh); }
+/* Text areas keep their scrolling to themselves: reaching the end does not drag the page (on
+   iPhone / iPad with the keyboard up that pans the whole view). */
+.app-shell textarea { overscroll-behavior: contain; }
 
 /* Phones: full-width, thumb-sized buttons, primary action on top */
 @media (max-width: 639.98px) {
@@ -317,4 +320,73 @@ html:has(.app-shell) {
 .book-columns h2,
 .book-columns h3 {
   break-after: avoid;
+}
+
+/* Notlar › renkli yazı ve fosforlu kalem (src/lib/noteMarks.ts). Koyu zeminde açık tonlar,
+   kâğıt / PDF görünümünde (.paper) koyu tonlar. */
+.nm-hl { color: inherit; border-radius: 0.15em; padding: 0 0.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.nm-hl.nm-red { background: rgb(248 113 113 / 0.32); }
+.nm-hl.nm-orange { background: rgb(251 146 60 / 0.32); }
+.nm-hl.nm-yellow { background: rgb(250 204 21 / 0.32); }
+.nm-hl.nm-green { background: rgb(74 222 128 / 0.28); }
+.nm-hl.nm-blue { background: rgb(96 165 250 / 0.3); }
+.nm-hl.nm-purple { background: rgb(192 132 252 / 0.3); }
+.nm-c.nm-red { color: #f87171; }
+.nm-c.nm-orange { color: #fb923c; }
+.nm-c.nm-yellow { color: #facc15; }
+.nm-c.nm-green { color: #4ade80; }
+.nm-c.nm-blue { color: #60a5fa; }
+.nm-c.nm-purple { color: #c084fc; }
+.nm-del { text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.75; }
+
+/* Kâğıt: Word benzeri sayfa ve PDF çıktısı. Renk değişkenleri koyu temadan açığa çevrilir, böylece
+   içindeki her bileşen (önizleme, KaTeX, tablolar) beyaz sayfada okunur. */
+.paper {
+  --color-app: #ffffff;
+  --color-surface: #f9fafb;
+  --color-surface-2: #f3f4f6;
+  --color-surface-3: #e5e7eb;
+  --color-surface-4: #d1d5db;
+  --color-line: #d1d5db;
+  --color-line-strong: #9ca3af;
+  --color-fg: #111827;
+  --color-body: #1f2937;
+  --color-subtle: #4b5563;
+  --color-muted: #6b7280;
+  --color-brand-light: #b45309;
+  color: var(--color-body);
+  color-scheme: light;
+}
+.paper .nm-hl.nm-red { background: #fca5a5; }
+.paper .nm-hl.nm-orange { background: #fdba74; }
+.paper .nm-hl.nm-yellow { background: #fde047; }
+.paper .nm-hl.nm-green { background: #86efac; }
+.paper .nm-hl.nm-blue { background: #93c5fd; }
+.paper .nm-hl.nm-purple { background: #d8b4fe; }
+.paper .nm-c.nm-red { color: #dc2626; }
+.paper .nm-c.nm-orange { color: #ea580c; }
+.paper .nm-c.nm-yellow { color: #ca8a04; }
+.paper .nm-c.nm-green { color: #16a34a; }
+.paper .nm-c.nm-blue { color: #2563eb; }
+.paper .nm-c.nm-purple { color: #9333ea; }
+.paper ::selection { background: #bfdbfe; color: inherit; }
+
+/* Tablo notları › Excel görünümü: beyaz hücreler, gri başlıklar, yeşil vurgu. */
+.sheet-excel {
+  --color-app: #ffffff;
+  --color-surface: #f3f4f6;
+  --color-surface-2: #e9ecef;
+  --color-surface-3: #dee2e6;
+  --color-surface-4: #ced4da;
+  --color-line: #d4d4d4;
+  --color-line-strong: #a3a3a3;
+  --color-fg: #111827;
+  --color-body: #1f2937;
+  --color-subtle: #4b5563;
+  --color-muted: #6b7280;
+  --color-brand: #217346;
+  --color-brand-hover: #1e6b41;
+  --color-brand-light: #217346;
+  --color-brand-soft: #e6f2ea;
+  color-scheme: light;
 }

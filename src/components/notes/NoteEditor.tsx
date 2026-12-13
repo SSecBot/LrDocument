@@ -16,10 +16,15 @@ import { WRITING_KEYS, writingStats, type WritingTool } from '@/lib/writingTools
 import { NoteDownloadMenu } from './NoteDownloadMenu';
 import { SpreadsheetEditor } from './SpreadsheetEditor';
 import { PdfViewer } from './PdfViewer';
+import { NotePage } from './NotePage';
+import { ColorMarkMenu } from './ColorMarkMenu';
+import { insertText, replaceAll, wrapSelection as wrapTextarea } from '@/lib/textareaEdit';
+import { notePdfBytes } from '@/lib/noteExport';
 import { Modal } from '@/components/ui/Modal';
 import { pdfToText } from '@/lib/noteImport';
 import {
-  Columns2,
+  FileText,
+  Loader2,
   Eye,
   Edit3,
   Star,
@@ -66,8 +71,29 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
   // Kurumsal: members with view-only access to Ortak Notlar read the note, they cannot change it.
   const editable = canEdit(currentUser, 'notes');
 
-  // Opens in the editor; Bölünmüş (editor + preview) and Önizleme are one click away.
-  const [viewMode, setViewMode] = useState<'split' | 'edit' | 'preview'>(editable ? 'edit' : 'preview');
+  // Opens in the editor; Sayfa (Word gibi) and Önizleme are one click away.
+  const [viewMode, setViewMode] = useState<'edit' | 'page' | 'preview'>(editable ? 'edit' : 'preview');
+  // Önizleme: the formatted text as on screen, or the A4 PDF it downloads as (like a PDF in Drive).
+  const [previewKind, setPreviewKind] = useState<'standard' | 'pdf'>('standard');
+  // Tablo notları: Excel görünümü (beyaz) ya da uygulamanın koyu görünümü.
+  const [excelLook, setExcelLook] = useState(true);
+  const [pdfBytes, setPdfBytes] = useState<{ content: string; data: Uint8Array } | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const showPdf = (note.kind ?? 'text') === 'text' && viewMode === 'preview' && previewKind === 'pdf';
+  useEffect(() => {
+    if (!showPdf || pdfBytes?.content === note.title + '\u0000' + note.content) return;
+    // Rebuilt shortly after typing stops (a teammate may be editing while this is open).
+    const timer = setTimeout(() => {
+      const key = note.title + '\u0000' + note.content;
+      notePdfBytes(note)
+        .then((data) => {
+          setPdfBytes({ content: key, data });
+          setPdfError(null);
+        })
+        .catch((err) => setPdfError(thrownError(err, tl('PDF görünümü hazırlanamadı.'))));
+    }, pdfBytes ? 600 : 0);
+    return () => clearTimeout(timer);
+  }, [showPdf, note, pdfBytes]);
   const kind = note.kind ?? 'text';
   const isText = kind === 'text';
   // PDF note → "Metne dönüştür" (printed or handwritten text) creates a separate text note.
@@ -110,6 +136,20 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
   const writingOpen = preferences.writingDrawerOpen;
   const [newTagInput, setNewTagInput] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // The text field the toolbars act on: the editor, or the paragraph open in Sayfa görünümü.
+  const lastField = useRef<HTMLTextAreaElement | null>(null);
+  const currentField = () => {
+    const ta = lastField.current;
+    return ta?.isConnected && !ta.readOnly ? ta : textareaRef.current;
+  };
+  const wrapMarks = (before: string, after: string) => {
+    const ta = currentField();
+    if (!ta || !editable) {
+      addToast({ type: 'info', title: tl('Önce yazıyı seçin'), message: tl('Renk vermek istediğiniz yazıyı seçin ya da bir paragrafa dokunun.') });
+      return;
+    }
+    wrapTextarea(ta, before, after, tl('metin'));
+  };
 
   // Kurumsal live editing: a teammate's saved change replaces the content while this note is open.
   // Keep the caret where it was (shifted by the inserted / removed text before it).
@@ -146,33 +186,24 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
   };
 
   const handleInsertLatex = (latex: string) => {
-    const textarea = textareaRef.current;
+    const textarea = currentField();
     if (!textarea) {
       updateNote(note.id, { content: note.content + '\n' + latex });
       return;
     }
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const currentContent = note.content;
-
-    const newContent =
-      currentContent.substring(0, start) +
-      latex +
-      currentContent.substring(end);
-
-    updateNote(note.id, { content: newContent });
-
-    // Re-focus and set cursor
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + latex.length, start + latex.length);
-    }, 50);
+    insertText(textarea, latex);
   };
 
   /** Yazım araçları: applies a roman / tez tool at the caret (at the end when the editor is hidden). */
   const applyTool = (tool: WritingTool) => {
     if (!editable) return;
+    const field = currentField();
+    if (field && field !== textareaRef.current) {
+      // A paragraph open in Sayfa görünümü: the tool works on that paragraph.
+      const r = tool.apply(field.value, field.selectionStart, field.selectionEnd);
+      replaceAll(field, r.text, r.start, r.end);
+      return;
+    }
     const ta = textareaRef.current;
     const text = ta ? ta.value : note.content;
     const start = ta ? ta.selectionStart : text.length;
@@ -198,19 +229,6 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
     }, 0);
   };
 
-  /** Wraps the selection in Markdown marks (Ctrl+B / Ctrl+I). */
-  const wrapSelection = (mark: string) => {
-    const ta = textareaRef.current;
-    if (!ta || !editable) return;
-    const { selectionStart: start, selectionEnd: end } = ta;
-    const text = note.content;
-    const inner = text.slice(start, end) || 'metin';
-    updateNote(note.id, { content: text.slice(0, start) + mark + inner + mark + text.slice(end) });
-    setTimeout(() => {
-      ta.focus();
-      ta.setSelectionRange(start + mark.length, start + mark.length + inner.length);
-    }, 0);
-  };
 
   // Klavye kısayolları: Ctrl/⌘+B kalın, +I italik, +S hemen kaydet, +Shift+E düzenle/önizleme.
   const handleEditorKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -223,10 +241,11 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
     } else if (key === 'e' && e.shiftKey) {
       e.preventDefault();
       setViewMode((m) => (m === 'preview' ? 'edit' : 'preview'));
-    } else if (!e.shiftKey && (key === 'b' || key === 'i') && e.target === textareaRef.current) {
+    } else if (!e.shiftKey && (key === 'b' || key === 'i') && e.target instanceof HTMLTextAreaElement && editable) {
       e.preventDefault();
-      wrapSelection(key === 'b' ? '**' : '*');
-    } else if (e.shiftKey && WRITING_KEYS[key] && e.target === textareaRef.current) {
+      const mark = key === 'b' ? '**' : '*';
+      wrapTextarea(e.target, mark, mark, tl('metin'));
+    } else if (e.shiftKey && WRITING_KEYS[key] && e.target instanceof HTMLTextAreaElement) {
       // Yazım araçları: Ctrl+Shift+B bölüm, +H sahne, +D diyalog, +F dipnot, +Q alıntı.
       e.preventDefault();
       applyTool(WRITING_KEYS[key]);
@@ -268,7 +287,17 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
   const charCount = note.content.length;
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-app overflow-hidden relative" onKeyDown={handleEditorKeys}>
+    <div
+      className="flex-1 flex flex-col h-full bg-app overflow-hidden relative"
+      onKeyDown={handleEditorKeys}
+      onFocus={(e) => {
+        if (e.target instanceof HTMLTextAreaElement) lastField.current = e.target;
+      }}
+      // Toolbar and drawer buttons do not take the focus, so the selection they act on stays.
+      onMouseDownCapture={(e) => {
+        if (lastField.current?.isConnected && (e.target as HTMLElement).closest('button') && !(e.target as HTMLElement).closest('.paper')) e.preventDefault();
+      }}
+    >
       {/* Top action bar */}
       <div className="flex items-center justify-between px-3.5 sm:px-6 py-3 border-b border-line bg-surface gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-1 min-w-[200px]">
@@ -295,7 +324,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
         {/* View Mode Toggle & Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           {/* Symbol drawer toggle (the drawer opens as a strip below this bar) */}
-          {isText && (
+          {isText && editable && viewMode !== 'preview' && <ColorMarkMenu onWrap={wrapMarks} />}
+
+          {isText && viewMode !== 'preview' && (
           <button
             onClick={() => setPreference('mathDrawerOpen', !symbolsOpen)}
             aria-expanded={symbolsOpen}
@@ -310,7 +341,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
           </button>
           )}
 
-          {isText && editable && (
+          {isText && editable && viewMode !== 'preview' && (
           <button
             onClick={() => setPreference('writingDrawerOpen', !writingOpen)}
             aria-expanded={writingOpen}
@@ -323,6 +354,21 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
             <span className="hidden sm:inline">{tl('Yazım')}</span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${writingOpen ? 'rotate-180' : ''}`} />
           </button>
+          )}
+
+          {kind === 'table' && (
+            <div className="flex bg-surface-2 p-1 rounded-lg border border-line-strong" role="group" aria-label={tl('Tablo görünümü')}>
+              {([true, false] as const).map((excel) => (
+                <button
+                  key={String(excel)}
+                  onClick={() => setExcelLook(excel)}
+                  aria-pressed={excelLook === excel}
+                  className={`min-h-[32px] px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${excelLook === excel ? 'bg-surface-4 text-fg' : 'text-subtle hover:text-white'}`}
+                >
+                  {excel ? tl('Excel') : tl('Koyu')}
+                </button>
+              ))}
+            </div>
           )}
 
           {/* View switches */}
@@ -339,14 +385,14 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
               <span>{tl('Editör')}</span>
             </button>
             <button
-              onClick={() => setViewMode('split')}
-              className={`hidden sm:flex min-h-[32px] px-2.5 py-1 text-xs font-medium rounded-lg items-center gap-1 transition-colors ${
-                viewMode === 'split' ? 'bg-surface-4 text-fg font-medium' : 'text-subtle hover:text-white'
+              onClick={() => setViewMode('page')}
+              className={`min-h-[32px] px-2.5 py-1 text-xs font-medium rounded-lg flex items-center gap-1 transition-colors ${
+                viewMode === 'page' ? 'bg-surface-4 text-fg font-medium' : 'text-subtle hover:text-white'
               }`}
-              title={tl('Bölünmüş Görünüm')}
+              title={tl('Sayfa görünümü: not Word’deki gibi sayfada görünür; düzenlemek için bir paragrafa dokunun')}
             >
-              <Columns2 className="w-3.5 h-3.5" />
-              <span>{tl('Bölünmüş')}</span>
+              <FileText className="w-3.5 h-3.5" />
+              <span>{tl('Sayfa')}</span>
             </button>
             <button
               onClick={() => setViewMode('preview')}
@@ -403,6 +449,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
 
           <NoteDownloadMenu note={note} />
 
+          {viewMode !== 'preview' && (
           <button
             onClick={handleCreateTaskFromNote}
             className="hidden lg:flex min-h-[38px] px-2.5 py-1.5 bg-surface-2 hover:bg-surface-3 border border-line-strong text-body rounded-lg text-xs font-medium items-center gap-1.5 transition-colors"
@@ -411,6 +458,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
             <CheckSquare className="w-3.5 h-3.5" />
             <span>{tl('Görev Oluştur')}</span>
           </button>
+          )}
 
           {editable && (
           <button
@@ -493,11 +541,11 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
         </div>
       </div>
 
-      {isText && symbolsOpen && <MathSymbolBar onInsertLatex={handleInsertLatex} />}
-      {isText && editable && writingOpen && <WritingDrawer onApply={applyTool} />}
+      {isText && viewMode !== 'preview' && symbolsOpen && <MathSymbolBar onInsertLatex={handleInsertLatex} />}
+      {isText && editable && viewMode !== 'preview' && writingOpen && <WritingDrawer onApply={applyTool} />}
 
       {kind === 'table' && (
-        <div className="flex-1 min-h-0">
+        <div className={`flex-1 min-h-0 ${excelLook ? 'sheet-excel' : ''}`}>
           <SpreadsheetEditor value={note.content} readOnly={!editable} onChange={(json) => updateNote(note.id, { content: json })} />
         </div>
       )}
@@ -532,8 +580,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
       {isText && (
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
         {/* Editor Column */}
-        {(viewMode === 'edit' || viewMode === 'split') && (
-          <div className={`flex flex-col h-full border-r border-line ${viewMode === 'split' ? 'md:w-1/2 w-full' : 'w-full'}`}>
+        {viewMode === 'edit' && (
+          <div className="flex flex-col h-full w-full">
             <div className="px-4 py-2 bg-surface border-b border-line text-[11px] font-medium text-muted">{tl('Markdown ve formül')}</div>
             <textarea
               ref={textareaRef}
@@ -549,15 +597,31 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
           </div>
         )}
 
-        {/* Right Column: KaTeX Canlı Önizleme */}
-        {(viewMode === 'preview' || viewMode === 'split') && (
-          <div className={`flex flex-col h-full bg-app overflow-hidden ${viewMode === 'split' ? 'md:w-1/2 w-full' : 'w-full'}`}>
-            {/* Header for Right Panel */}
-            <div className="px-4 py-1.5 bg-surface border-b border-line flex items-center justify-between gap-2 sticky top-0 z-10">
-              <span className="text-[11px] font-medium text-muted">{tl('Önizleme')}</span>
+        {viewMode === 'page' && (
+          <div className="flex-1 min-h-0 w-full">
+            <NotePage content={note.content} editable={editable} onChange={(content) => updateNote(note.id, { content })} />
+          </div>
+        )}
+
+        {/* Önizleme: standart ya da PDF */}
+        {viewMode === 'preview' && (
+          <div className="flex flex-col h-full bg-app overflow-hidden w-full">
+            <div className="px-3 sm:px-4 py-1.5 bg-surface border-b border-line flex items-center justify-between gap-2 sticky top-0 z-10">
+              <div className="flex bg-surface-2 p-0.5 rounded-md border border-line-strong" role="group" aria-label={tl('Önizleme türü')}>
+                {(['standard', 'pdf'] as const).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => setPreviewKind(k)}
+                    aria-pressed={previewKind === k}
+                    className={`h-7 px-2.5 rounded text-[11px] font-medium transition-colors ${previewKind === k ? 'bg-surface-4 text-fg' : 'text-subtle hover:text-fg'}`}
+                  >
+                    {k === 'standard' ? tl('Standart') : tl('PDF')}
+                  </button>
+                ))}
+              </div>
 
               <span className="flex items-center gap-1 text-[11px] text-muted">
-                {viewMode === 'preview' && wide && preferences.pdfSpread && (
+                {previewKind === 'standard' && wide && preferences.pdfSpread && (
                   <>
                     <button onClick={() => turnPage(-1)} className="w-7 h-7 rounded-md inline-flex items-center justify-center hover:bg-surface-2 hover:text-fg" aria-label={tl('Önceki sayfa')}>
                       <ChevronLeft className="w-4 h-4" />
@@ -567,7 +631,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
                     </button>
                   </>
                 )}
-                {viewMode === 'preview' && wide && (
+                {previewKind === 'standard' && wide && (
                   <button
                     onClick={() => setPreference('pdfSpread', !preferences.pdfSpread)}
                     aria-pressed={preferences.pdfSpread}
@@ -584,7 +648,19 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
             </div>
 
             {/* Content view */}
-            {viewMode === 'preview' && wide && preferences.pdfSpread ? (
+            {previewKind === 'pdf' ? (
+              <div className="flex-1 min-h-0">
+                {pdfError ? (
+                  <p className="p-6 text-sm text-rose-300">{tx(pdfError)}</p>
+                ) : pdfBytes ? (
+                  <PdfViewer data={pdfBytes.data} />
+                ) : (
+                  <div className="flex items-center justify-center h-40 text-muted gap-2 text-sm" role="status">
+                    <Loader2 className="w-4 h-4 animate-spin" />{' '}{tl('PDF hazırlanıyor…')}
+                  </div>
+                )}
+              </div>
+            ) : wide && preferences.pdfSpread ? (
               <div className="flex-1 min-h-0 px-6 py-6 sm:px-10">
                 <div
                   ref={bookRef}

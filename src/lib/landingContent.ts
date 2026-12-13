@@ -138,6 +138,8 @@ Yalnızca hizmet için gereken bilgileri toplarız: hesap bilgileriniz (ad, e-po
 ## Çerezler ve tarayıcı depolama
 Yalnızca oturumunuzu sürdürmek için gerekli, JavaScript ile okunamayan (httpOnly) zorunlu çerezler kullanılır: oturum çerezi, aynı tarayıcıda açtığınız hesapların listesi ve seçtiğiniz arayüz dili (tr / en). Bu çerezler adınızı veya e-postanızı içermez. Analiz, reklam veya takip çerezi kullanılmaz; tercihleriniz tarayıcıda değil, sunucuda şifreli olarak saklanır.
 
+Uygulamanın internet olmadan da çalışabilmesi için giriş yaptığınız cihazın tarayıcı depolamasında (IndexedDB) çalışma alanı verilerinizin bir kopyası ve henüz gönderilmemiş değişiklikleriniz tutulur. Bu kopya yalnızca o cihazda kalır ve "Çıkış yap" ile cihazdan silinir. Ortak kullanılan cihazlarda işiniz bitince çıkış yapmanızı öneririz.
+
 ## Dosyalar
 Ders programı, akademik takvim ve not olarak içe aktardığınız PDF, Word ve Markdown dosyaları cihazınızda işlenir; dosyanın kendisi sunucuya yüklenmez, yalnızca sizin kaydettiğiniz sonuç saklanır.
 

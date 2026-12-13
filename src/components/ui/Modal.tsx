@@ -4,6 +4,7 @@ import { t, tx } from '@/lib/i18n';
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { isKeyboardOpen } from '@/components/KeyboardAware';
 
 interface ModalProps {
   isOpen: boolean;
@@ -89,23 +90,24 @@ export const Modal: React.FC<ModalProps> = ({
     // iPhone / iPad: the on-screen keyboard covers the bottom of the layout viewport without resizing
     // it, so a centred dialog (or a bottom sheet) would sit behind it. Track the visible area instead.
     const vv = window.visualViewport;
-    const root = document.documentElement;
-    const onViewport = () => {
+    const onViewport = (e?: Event) => {
       if (!vv) return;
-      const keyboard = window.innerHeight - vv.height > 120;
-      root.style.setProperty('--vv-height', `${Math.round(vv.height)}px`);
+      // Same rule as the rest of the app (KeyboardAware), which also publishes --vv-height.
+      const keyboard = isKeyboardOpen();
       const backdrop = dialogRef.current?.parentElement;
       if (backdrop) {
         backdrop.dataset.keyboard = String(keyboard);
         backdrop.style.top = keyboard ? `${Math.round(vv.offsetTop)}px` : '';
       }
-      // Keep the focused field in sight above the keyboard.
-      if (keyboard && document.activeElement instanceof HTMLElement && dialogRef.current?.contains(document.activeElement)) {
+      // Keep the focused field in sight once the keyboard has resized the view (not while scrolling,
+      // which would fight the person's own scrolling).
+      if (e?.type === 'resize' && keyboard && document.activeElement instanceof HTMLElement && dialogRef.current?.contains(document.activeElement)) {
         document.activeElement.scrollIntoView({ block: 'nearest' });
       }
     };
     vv?.addEventListener('resize', onViewport);
     vv?.addEventListener('scroll', onViewport);
+    document.addEventListener('focusin', onViewport);
     onViewport();
 
     return () => {
@@ -113,7 +115,7 @@ export const Modal: React.FC<ModalProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       vv?.removeEventListener('resize', onViewport);
       vv?.removeEventListener('scroll', onViewport);
-      if (stack.length <= 1) root.style.removeProperty('--vv-height');
+      document.removeEventListener('focusin', onViewport);
       stack.splice(stack.indexOf(me), 1);
       if (stack.length === 0) document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus?.({ preventScroll: true });

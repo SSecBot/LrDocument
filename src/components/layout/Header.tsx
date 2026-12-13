@@ -1,5 +1,6 @@
 'use client';
 
+import { SyncStatus } from './SyncStatus';
 import { t, tx } from '@/lib/i18n';
 import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -139,6 +140,7 @@ export const Header: React.FC = () => {
 
       {/* Right controls */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <SyncStatus />
         {/* Live Currency Rates & Multi-Currency Indicator Popover (phones see rates on the Finance page) */}
         <div className="relative hidden sm:block">
           <button

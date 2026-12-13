@@ -47,7 +47,7 @@ export async function fetchStoredFile(fileId: string): Promise<Uint8Array> {
  * The in-app PDF reader of a PDF note: pages render as they scroll into view, fit the width,
  * and can be zoomed. The file is never converted; "Metne dönüştür" creates a separate text note.
  */
-export function PdfViewer({ fileId, onConvert }: { fileId: string; onConvert?: (data: Uint8Array) => void }) {
+export function PdfViewer({ fileId, data: given, onConvert }: { fileId?: string; /** Bytes made in the browser (Önizleme › PDF) instead of a stored file */ data?: Uint8Array; onConvert?: (data: Uint8Array) => void }) {
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +73,8 @@ export function PdfViewer({ fileId, onConvert }: { fileId: string; onConvert?: (
     let task: { destroy(): Promise<void> } | null = null;
     (async () => {
       try {
-        const data = await fetchStoredFile(fileId);
+        // pdf.js takes ownership of the buffer it is given, so it always gets its own copy.
+        const data = given ? given.slice() : await fetchStoredFile(fileId ?? '');
         if (cancelled) return;
         setBytes(data.slice());
         const pdfjs = await loadPdfJs<PdfJs>();
@@ -88,7 +89,7 @@ export function PdfViewer({ fileId, onConvert }: { fileId: string; onConvert?: (
       cancelled = true;
       void task?.destroy();
     };
-  }, [fileId]);
+  }, [fileId, given]);
 
   useEffect(() => {
     const el = box.current;

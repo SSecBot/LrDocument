@@ -1,7 +1,11 @@
-// LrDocument service worker: makes the site installable as an app (Windows, Android, macOS) and
-// shows a friendly page when there is no connection. Only the offline page, the icons and hashed
-// build files (/_next/static) are cached — never pages, API responses or personal data.
-const CACHE = 'lr-shell-v4';
+// LrDocument service worker: makes the site installable as an app (Windows, Android, macOS) and lets
+// it open without a connection (çevrimdışı mod). Cached: the offline page, icons, hashed build files
+// (/_next/static), the dictionaries and the app's page shells (/dashboard, /settings). The pages hold
+// no personal data (it is loaded by the app); API responses are never cached here — the app keeps
+// its own copy of the workspace on the device and removes it at sign-out.
+const CACHE = 'lr-shell-v5';
+const PAGES = 'lr-pages-v1';
+const APP_PAGES = ['/dashboard', '/settings'];
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png'];
 
@@ -13,7 +17,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -24,11 +28,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Pages: always from the network; the offline page only when the network fails.
+  // Pages: always from the network. The app's pages are kept as they arrive, so without a connection
+  // the last version opens (the app then shows the workspace stored on the device); any other page
+  // falls back to the offline page.
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    const appPage = APP_PAGES.includes(url.pathname);
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (appPage && res.ok && !res.redirected) {
+            const copy = res.clone();
+            caches.open(PAGES).then((cache) => cache.put(url.pathname, copy));
+          }
+          return res;
+        })
+        .catch(async () => (appPage && (await caches.match(url.pathname, { cacheName: PAGES }))) || (await caches.match(OFFLINE_URL)))
+    );
     return;
   }
+
 
   // The offline page's own files (logo, icons) come from the cache so it renders without a connection.
   if (PRECACHE.includes(url.pathname)) {
@@ -36,8 +54,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Hashed build assets never change: serve from cache, fill it on first use.
-  if (url.pathname.startsWith('/_next/static/')) {
+  // Hashed build assets and versioned dictionaries never change: serve from cache, fill it on first use.
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/i18n/')) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

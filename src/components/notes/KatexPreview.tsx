@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { t } from '@/lib/i18n';
 import katex from 'katex';
+import { renderMarks } from '@/lib/noteMarks';
 
 interface KatexPreviewProps {
   content: string;
@@ -92,6 +93,8 @@ export function renderNoteHtml(content: string): string {
   );
   text = text.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-fg">$1</strong>');
   text = text.replace(/\*(.+?)\*/g, '<em class="italic text-body">$1</em>');
+  // Renkli yazı, fosforlu kalem ve üstü çizili (src/lib/noteMarks.ts).
+  text = renderMarks(text);
   // Links: only http(s) targets (the text is already HTML-escaped, so no quotes can break out).
   text = text.replace(
     /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
