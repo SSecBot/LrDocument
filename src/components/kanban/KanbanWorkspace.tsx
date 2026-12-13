@@ -217,7 +217,7 @@ export const KanbanWorkspace: React.FC = () => {
           {/* New Card Button */}
           <button
             onClick={() => openNewCardModal('fikir')}
-            className="min-h-[40px] flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg transition-all"
+            className="min-h-[40px] flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg transition"
           >
             <Plus className="w-4 h-4" />
             <span>{tl('Kart Ekle')}</span>
@@ -242,7 +242,7 @@ export const KanbanWorkspace: React.FC = () => {
             <button
               key={pt.id}
               onClick={() => setSelectedProjectType(pt.id as KanbanProjectType | 'all')}
-              className={`min-h-[34px] text-xs px-3 py-1 rounded-lg border flex items-center gap-1.5 whitespace-nowrap transition-all ${
+              className={`min-h-[34px] text-xs px-3 py-1 rounded-lg border flex items-center gap-1.5 whitespace-nowrap transition ${
                 isSelected
                   ? 'bg-surface-4 text-fg font-medium border-line-strong'
                   : 'bg-surface-2 text-subtle hover:text-white border-line hover:bg-surface-2'
@@ -309,7 +309,7 @@ export const KanbanWorkspace: React.FC = () => {
               onDragOver={(e) => handleDragOver(e, col.id)}
               onDragLeave={(e) => handleDragLeave(e, col.id)}
               onDrop={(e) => handleDrop(e, col.id)}
-              className={`w-[85vw] max-w-[340px] shrink-0 snap-center md:w-72 lg:w-80 md:min-w-0 bg-surface border rounded-xl flex flex-col max-h-[calc(100dvh-210px)] md:max-h-[calc(100dvh-175px)] overflow-hidden transition-all ${
+              className={`w-[85vw] max-w-[340px] shrink-0 snap-center md:w-72 lg:w-80 md:min-w-0 bg-surface border rounded-xl flex flex-col max-h-[calc(100dvh-210px)] md:max-h-[calc(100dvh-175px)] overflow-hidden transition ${
                 isOver
                   ? 'border-emerald-500 ring-2 ring-emerald-500/30 bg-surface-2'
                   : 'border-line'
@@ -346,7 +346,7 @@ export const KanbanWorkspace: React.FC = () => {
                       draggable={true}
                       onDragStart={(e) => handleDragStart(e, card.id)}
                       onClick={() => openEditCardModal(card)}
-                      className="bg-surface-2 hover:bg-surface-2 active:bg-surface-3 border border-line hover:border-brand-hover rounded-lg p-3.5 cursor-grab active:cursor-grabbing transition-all space-y-2.5 group relative select-none"
+                      className="bg-surface-2 hover:bg-surface-2 active:bg-surface-3 border border-line hover:border-brand-hover rounded-lg p-3.5 cursor-grab active:cursor-grabbing transition space-y-2.5 group relative select-none"
                     >
                       {/* Top Badges: Project Type & Priority */}
                       <div className="flex items-center justify-between gap-1.5">

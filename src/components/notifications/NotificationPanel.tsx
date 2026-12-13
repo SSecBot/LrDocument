@@ -219,7 +219,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                             e.stopPropagation();
                             resolveNotificationAction(notif.id, 'complete_task', notif.targetId!);
                           }}
-                          className="px-2.5 py-1 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800/80 text-emerald-300 hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all"
+                          className="px-2.5 py-1 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800/80 text-emerald-300 hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition"
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>{t('Görevi Tamamla (✓)')}</span>
@@ -232,7 +232,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                             e.stopPropagation();
                             resolveNotificationAction(notif.id, 'confirm_finance', notif.targetId!);
                           }}
-                          className="px-2.5 py-1 bg-amber-950/80 hover:bg-amber-900 border border-amber-800/80 text-amber-300 hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all"
+                          className="px-2.5 py-1 bg-amber-950/80 hover:bg-amber-900 border border-amber-800/80 text-amber-300 hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition"
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>{t('İşlemi Onayla / Öde (✓)')}</span>

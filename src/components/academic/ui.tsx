@@ -80,7 +80,7 @@ export function Progress({ value, max, state }: { value: number; max: number; st
   const color = state === 'over' ? 'bg-rose-500' : state === 'warn' ? 'bg-amber-500' : 'bg-emerald-500';
   return (
     <div className="h-1.5 w-full rounded-full bg-surface-3 overflow-hidden" role="progressbar" aria-valuenow={value} aria-valuemax={max}>
-      <div className={`h-full ${color} transition-all`} style={{ width: `${pct}%` }} />
+      <div className={`h-full ${color} transition-[width] duration-300 ease-out`} style={{ width: `${pct}%` }} />
     </div>
   );
 }

@@ -280,7 +280,7 @@ export const FinanceWorkspace: React.FC = () => {
                 setEditingTransaction(null);
                 setIsModalOpen(true);
               }}
-              className="min-h-[44px] flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-brand hover:bg-brand-hover active:bg-brand-active text-white text-xs font-bold rounded-lg transition-all cursor-pointer"
+              className="min-h-[44px] flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-brand hover:bg-brand-hover active:bg-brand-active text-white text-xs font-bold rounded-lg transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{tl('İşlem Ekle')}</span>
@@ -338,7 +338,7 @@ export const FinanceWorkspace: React.FC = () => {
             <button
               onClick={handleRefreshRates}
               disabled={isRefreshingRates}
-              className="min-h-[44px] px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-subtle hover:text-white border border-line-strong transition-all flex items-center gap-1.5 text-xs cursor-pointer"
+              className="min-h-[44px] px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-subtle hover:text-white border border-line-strong transition flex items-center gap-1.5 text-xs cursor-pointer"
               title={tl('Döviz kurlarını güncelle')}
             >
               <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isRefreshingRates ? 'animate-spin' : ''}`} />
@@ -627,7 +627,7 @@ export const FinanceWorkspace: React.FC = () => {
                     setEditingTransaction(null);
                     setIsModalOpen(true);
                   }}
-                  className="mt-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg inline-flex items-center gap-2 transition-all min-h-[44px] cursor-pointer"
+                  className="mt-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg inline-flex items-center gap-2 transition min-h-[44px] cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{tl('İlk Finans Kaydını Ekle')}</span>
@@ -649,7 +649,7 @@ export const FinanceWorkspace: React.FC = () => {
                       setEditingTransaction(transactions.find((x) => x.id === (tr.sourceId ?? tr.id)) ?? tr);
                       setIsModalOpen(true);
                     }}
-                    className={`p-3.5 sm:p-4 hover:bg-surface-2 active:bg-surface-2 cursor-pointer transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 group ${
+                    className={`p-3.5 sm:p-4 hover:bg-surface-2 active:bg-surface-2 cursor-pointer transition flex flex-col md:flex-row md:items-center justify-between gap-3 group ${
                       isOverdue ? 'bg-rose-950/50/40 border-l-4 border-rose-500' : ''
                     }`}
                   >
@@ -740,7 +740,7 @@ export const FinanceWorkspace: React.FC = () => {
                             e.stopPropagation();
                             toggleTransactionConfirmation(tr.sourceId ?? tr.id);
                           }}
-                          className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                          className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
                             tr.isConfirmed
                               ? 'bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-300 border-emerald-800/50'
                               : isOverdue

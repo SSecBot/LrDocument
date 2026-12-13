@@ -39,17 +39,17 @@ sudo apt install -y curl wget git build-essential ufw
 
 ---
 
-### 2. Adım: Node.js (v20+ LTS) Kurulumu
+### 2. Adım: Node.js (v22.13+ LTS) Kurulumu
 NodeSource resmi deposu üzerinden en güncel Node.js LTS sürümünü kurun:
 
 ```bash
 # NodeSource deposunu ekleyin
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 
 # Node.js ve npm kurulumunu yapın
 sudo apt install -y nodejs
 
-# Versiyonları doğrulayın (Node v20+ ve npm v10+ görmelisiniz)
+# Versiyonları doğrulayın (Node v22.13+ ve npm v10+ görmelisiniz)
 node -v
 npm -v
 ```
@@ -217,7 +217,7 @@ saklanır. Eski, şifresiz kayıtlar kullanıcının ilk girişinde otomatik şi
 ## 4. Özet Kontrol Listesi
 | Kontrol Adımı | Durum | Komut |
 | :--- | :--- | :--- |
-| **Node.js 20+** | Kurulu | `node -v` |
+| **Node.js 22.13+** | Kurulu | `node -v` |
 | **Next.js Derlemesi** | Başarılı | `npm run build` |
 | **PM2 Servisi** | Aktif | `pm2 status` |
 | **Nginx Reverse Proxy** | Aktif | `systemctl status nginx` |

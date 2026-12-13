@@ -153,7 +153,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                 type="button"
                 key={t.id}
                 onClick={() => setEventType(t.id as CalendarEventType)}
-                className={`p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-0.5 transition-all ${
+                className={`p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-0.5 transition ${
                   eventType === t.id
                     ? 'bg-surface-2 border-brand text-white'
                     : 'bg-surface-2 border-line text-subtle hover:text-white'
@@ -355,7 +355,7 @@ export const EventModal: React.FC<EventModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-brand hover:bg-brand-hover text-xs font-semibold text-white rounded-lg transition-all"
+              className="px-5 py-2 bg-brand hover:bg-brand-hover text-xs font-semibold text-white rounded-lg transition"
             >
               {editEvent ? tl('Değişiklikleri Kaydet') : tl('Etkinliği Kaydet')}
             </button>

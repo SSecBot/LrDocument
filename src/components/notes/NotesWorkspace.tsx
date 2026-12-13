@@ -621,7 +621,7 @@ export const NotesWorkspace: React.FC = () => {
                 <button
                   key={tag}
                   onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                  className={`min-h-[28px] text-[10px] px-2.5 py-0.5 rounded-full transition-all whitespace-nowrap ${selectedTag === tag
+                  className={`min-h-[28px] text-[10px] px-2.5 py-0.5 rounded-full transition whitespace-nowrap ${selectedTag === tag
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium'
                       : 'bg-surface-2 text-muted hover:text-body border border-line'
                     }`}
@@ -681,7 +681,7 @@ export const NotesWorkspace: React.FC = () => {
                   key={n.id}
                   {...(manual ? { ...dragHandlers('note', n.id), ...dropHandlers('note', n.id) } : {})}
                   onClick={() => handleSelectNoteMobile(n.id)}
-                  className={`p-3 sm:p-3.5 rounded-xl cursor-pointer border transition-all relative group ${isSelected
+                  className={`p-3 sm:p-3.5 rounded-xl cursor-pointer border transition relative group ${isSelected
                       ? 'bg-surface-2 border-brand'
                       : 'bg-surface hover:bg-surface-2 active:bg-surface-2 border-line hover:border-line-strong'
                     } ${dropTarget === n.id ? 'ring-1 ring-brand' : ''} ${dragging?.id === n.id ? 'opacity-50' : ''}`}
@@ -772,7 +772,7 @@ export const NotesWorkspace: React.FC = () => {
             {editable && (
             <button
               onClick={() => handleNewNoteMobile()}
-              className="mt-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 transition-all min-h-[44px]"
+              className="mt-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 transition min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>{tl('İlk Notunuzu Başlatın')}</span>

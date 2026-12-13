@@ -99,7 +99,7 @@ export const TasksWorkspace: React.FC = () => {
             </div>
             <div className="w-20 sm:w-24 h-2 bg-surface-2 rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                className="h-full bg-emerald-500 rounded-full transition-[width] duration-300 ease-out"
                 style={{ width: `${completionPercentage}%` }}
               />
             </div>
@@ -185,7 +185,7 @@ export const TasksWorkspace: React.FC = () => {
           {/* Submit button */}
           <button
             type="submit"
-            className="min-h-[40px] px-4 py-2 bg-brand hover:bg-brand-hover active:bg-brand-active text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all w-full sm:w-auto"
+            className="min-h-[40px] px-4 py-2 bg-brand hover:bg-brand-hover active:bg-brand-active text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
             <span>{tl('Görev Ekle')}</span>

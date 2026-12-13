@@ -36,7 +36,7 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`relative overflow-hidden pointer-events-auto flex items-start gap-3 p-3.5 rounded-lg border backdrop-blur-md transition-all animate-fade-in ${borders[toast.type]}`}
+            className={`relative overflow-hidden pointer-events-auto flex items-start gap-3 p-3.5 rounded-lg border backdrop-blur-md transition animate-fade-in ${borders[toast.type]}`}
           >
             {toast.action ? <Undo2 className="w-5 h-5 text-blue-400 shrink-0" /> : icons[toast.type]}
             <div className="flex-1 text-sm min-w-0">

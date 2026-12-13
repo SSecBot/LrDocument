@@ -108,7 +108,7 @@ export const AlertBanner: React.FC = () => {
 
             <button
               onClick={() => toggleTransactionConfirmation(tr.id)}
-              className="min-h-[36px] px-3 py-1.5 bg-brand hover:bg-brand-hover text-white border border-brand-hover rounded-lg text-xs font-bold transition-all shrink-0 flex items-center gap-1"
+              className="min-h-[36px] px-3 py-1.5 bg-brand hover:bg-brand-hover text-white border border-brand-hover rounded-lg text-xs font-bold transition shrink-0 flex items-center gap-1"
               title={tr.type === 'gelir' ? tl('Gelir Geldi (Onayla)') : tl('Gider Ödendi (Onayla)')}
             >
               <Check className="w-3.5 h-3.5" />

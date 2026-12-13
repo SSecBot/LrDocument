@@ -173,7 +173,7 @@ export const ExportSyncModal: React.FC<ExportSyncModalProps> = ({
                 {selectedEvent ? (
                   <button
                     onClick={handleDownloadSingleICS}
-                    className="min-h-[44px] px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 transition-all cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 transition cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     <span>{t('Bu Etkinliği İndir (.ics)')}</span>
@@ -182,7 +182,7 @@ export const ExportSyncModal: React.FC<ExportSyncModalProps> = ({
 
                 <button
                   onClick={handleDownloadAllICS}
-                  className="min-h-[44px] px-4 py-2 bg-surface-2 hover:bg-brand/30 border border-brand/50 text-emerald-300 text-xs font-semibold rounded-lg flex items-center gap-2 transition-all cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 bg-surface-2 hover:bg-brand/30 border border-brand/50 text-emerald-300 text-xs font-semibold rounded-lg flex items-center gap-2 transition cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>{t('Tüm Takvimi İndir (')}{events.length}{' '}{t('Yayın)')}</span>
@@ -239,7 +239,7 @@ export const ExportSyncModal: React.FC<ExportSyncModalProps> = ({
 
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-brand-hover hover:border-emerald-400 bg-surface/50 hover:bg-brand-soft/60 rounded-xl p-6 text-center space-y-3 cursor-pointer transition-all"
+              className="border-2 border-dashed border-brand-hover hover:border-emerald-400 bg-surface/50 hover:bg-brand-soft/60 rounded-xl p-6 text-center space-y-3 cursor-pointer transition"
             >
               <div className="w-12 h-12 rounded-xl bg-emerald-950/80 border border-emerald-800/60 text-emerald-400 flex items-center justify-center mx-auto">
                 <FileUp className="w-6 h-6" />

@@ -52,15 +52,15 @@ sudo apt update && sudo apt upgrade -y
 sudo apt install -y curl wget git build-essential ufw nginx certbot python3-certbot-nginx
 ```
 
-### 2.3. Node.js 20 LTS ve npm Kurulumu
+### 2.3. Node.js 22 LTS ve npm Kurulumu
 ```bash
 # NodeSource 20.x deposunu ekleyin
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 
 # Node.js kurulumunu yapın
 sudo apt install -y nodejs
 
-# Sürümleri kontrol edin (Node v20+ ve npm v10+ görmelisiniz)
+# Sürümleri kontrol edin (Node v22.13+ ve npm v10+ görmelisiniz)
 node -v
 npm -v
 ```

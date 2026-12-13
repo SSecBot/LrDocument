@@ -139,7 +139,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
   return (
     <>
       <div
-        className={`p-3.5 sm:p-4 rounded-xl border transition-all space-y-3 group ${
+        className={`p-3.5 sm:p-4 rounded-xl border transition space-y-3 group ${
           task.completed
             ? 'bg-surface/70 border-line opacity-75'
             : overdue
@@ -236,7 +236,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
 
               <button
                 type="submit"
-                className="min-h-[40px] px-4 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                className="min-h-[40px] px-4 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{t('Kaydet')}</span>
@@ -249,11 +249,11 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
             {/* Custom Checkbox with touch-target container */}
             <button
               onClick={handleToggle}
-              className="min-h-[44px] min-w-[44px] -ml-2 -mt-2 p-2 flex items-center justify-center rounded-lg transition-all cursor-pointer"
+              className="min-h-[44px] min-w-[44px] -ml-2 -mt-2 p-2 flex items-center justify-center rounded-lg transition cursor-pointer"
               aria-label={task.completed ? t('Tamamlandı olarak işaretlendi') : t('Tamamla')}
             >
               <div
-                className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all border ${
+                className={`w-5 h-5 rounded-lg flex items-center justify-center transition border ${
                   task.completed
                     ? 'bg-brand border-emerald-500 text-white'
                     : overdue
@@ -269,7 +269,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
             <div className="flex-1 min-w-0 pt-0.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <h4
-                  className={`text-xs sm:text-sm font-semibold transition-all ${
+                  className={`text-xs sm:text-sm font-semibold transition ${
                     task.completed ? 'line-through text-muted' : 'text-white'
                   }`}
                 >

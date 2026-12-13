@@ -544,7 +544,7 @@ export function AdminDashboard() {
           {/* New User Modal Trigger */}
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="px-3.5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3.5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Yeni Kullanıcı Ekle</span>
@@ -555,7 +555,7 @@ export function AdminDashboard() {
             onClick={handleExportFullBackup}
             disabled={isExporting}
             title="Tüm Veritabanını JSON Olarak Yedekle (Kullanıcılar, Notlar, Finans, Görevler)"
-            className="px-3.5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold border border-blue-500/30 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold border border-blue-500/30 flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
           >
             <Database className="w-4 h-4 text-blue-300" />
             <span>{isExporting ? 'Yedekleniyor...' : 'Veritabanı Yedeği (.json)'}</span>
@@ -583,7 +583,7 @@ export function AdminDashboard() {
             onClick={handleExportExcel}
             disabled={isExporting || users.length === 0}
             title="Kullanıcı Listesini Excel Olarak İndir (.xlsx)"
-            className="px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-500/40 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-500/40 flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
           >
             <FileSpreadsheet className="w-4 h-4 text-white" />
             <span>Excel (.xlsx)</span>
@@ -648,7 +648,7 @@ export function AdminDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div
             onClick={() => setActiveTab('pending')}
-            className={`p-5 rounded-xl border transition-all cursor-pointer ${
+            className={`p-5 rounded-xl border transition cursor-pointer ${
               activeTab === 'pending'
                 ? 'bg-amber-500/10 border-amber-500/40'
                 : 'bg-surface border-line hover:border-line-strong'
@@ -671,7 +671,7 @@ export function AdminDashboard() {
               setActiveTab('all');
               setStatusFilter('APPROVED');
             }}
-            className={`p-5 rounded-xl border transition-all cursor-pointer ${
+            className={`p-5 rounded-xl border transition cursor-pointer ${
               activeTab === 'all' && statusFilter === 'APPROVED'
                 ? 'bg-emerald-500/10 border-emerald-500/40'
                 : 'bg-surface border-line hover:border-line-strong'
@@ -694,7 +694,7 @@ export function AdminDashboard() {
               setActiveTab('all');
               setStatusFilter('ALL');
             }}
-            className={`p-5 rounded-xl border transition-all cursor-pointer ${
+            className={`p-5 rounded-xl border transition cursor-pointer ${
               activeTab === 'all' && statusFilter === 'ALL'
                 ? 'bg-surface-3/40 border-neutral-600'
                 : 'bg-surface border-line hover:border-line-strong'
@@ -731,7 +731,7 @@ export function AdminDashboard() {
         <div className="flex items-center gap-2 border-b border-line pb-2 overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             onClick={() => setActiveTab('pending')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
               activeTab === 'pending'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                 : 'text-neutral-400 hover:text-white hover:bg-surface-3/50'
@@ -743,7 +743,7 @@ export function AdminDashboard() {
 
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
               activeTab === 'all'
                 ? 'bg-surface-3 text-white border border-line-strong'
                 : 'text-neutral-400 hover:text-white hover:bg-surface-3/50'
@@ -755,7 +755,7 @@ export function AdminDashboard() {
 
           <button
             onClick={() => setActiveTab('requests')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
               activeTab === 'requests'
                 ? 'bg-surface-3 text-white border border-line-strong'
                 : 'text-neutral-400 hover:text-white hover:bg-surface-3/50'
@@ -768,7 +768,7 @@ export function AdminDashboard() {
 
           <button
             onClick={() => setActiveTab('universities')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
               activeTab === 'universities'
                 ? 'bg-surface-3 text-white border border-line-strong'
                 : 'text-neutral-400 hover:text-white hover:bg-surface-3/50'
@@ -780,7 +780,7 @@ export function AdminDashboard() {
 
           <button
             onClick={() => setActiveTab('defaults')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
               activeTab === 'defaults'
                 ? 'bg-surface-3 text-white border border-line-strong'
                 : 'text-neutral-400 hover:text-white hover:bg-surface-3/50'
@@ -792,7 +792,7 @@ export function AdminDashboard() {
 
           <button
             onClick={() => setActiveTab('landing')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
               activeTab === 'landing'
                 ? 'bg-surface-3 text-white border border-line-strong'
                 : 'text-neutral-400 hover:text-white hover:bg-surface-3/50'
@@ -832,7 +832,7 @@ export function AdminDashboard() {
                 {pendingUsers.map((user) => (
                   <div
                     key={user.id}
-                    className="p-5 rounded-lg bg-surface border border-amber-500/30 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-4"
+                    className="p-5 rounded-lg bg-surface border border-amber-500/30 hover:border-amber-500/50 transition flex flex-col justify-between space-y-4"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -1251,7 +1251,7 @@ export function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={isCreatingUser}
-                  className="sm:w-auto py-3 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                  className="sm:w-auto py-3 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                 >
                   {isCreatingUser ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

@@ -110,7 +110,7 @@ export function StudyTab({ data, term, courses, update }: Props) {
                 <span>{tx(studyWarning(w))}</span>
               </p>
               <button className={`${btnSecondary} self-start sm:self-auto`} onClick={() => setMakeup(w.course)}>
-                <Plus className="w-3.5 h-3.5" />{' '}{t('Telafi çalışması ekle')}
+                <Plus className="w-3.5 h-3.5" />{' '}{t('Takvim dışı çalışma ekle')}
               </button>
             </div>
           ))}

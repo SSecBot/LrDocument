@@ -249,7 +249,7 @@ export const KanbanCardModal: React.FC<KanbanCardModalProps> = ({
           </button>
           <button
             type="submit"
-            className="px-5 py-2 bg-brand hover:bg-brand-hover text-xs font-semibold text-white rounded-lg transition-all"
+            className="px-5 py-2 bg-brand hover:bg-brand-hover text-xs font-semibold text-white rounded-lg transition"
           >
             {editCard ? tl('Kartı Güncelle') : tl('Kartı Kaydet')}
           </button>

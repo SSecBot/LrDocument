@@ -94,6 +94,11 @@ body {
   outline: 2px solid var(--color-brand-light);
   outline-offset: 2px;
 }
+/* A dialog takes focus itself on open (so the phone keyboard stays down); it is not a control and
+   needs no focus ring — its fields and buttons show theirs. */
+.modal-panel:focus-visible {
+  outline: none;
+}
 
 /* KaTeX custom dark styling */
 .katex {
@@ -252,6 +257,31 @@ label {
 
 .safe-top {
   padding-top: env(safe-area-inset-top);
+}
+
+/*
+ * Press feedback and native-feeling controls. In the base layer, so a component's own utilities
+ * still win. `scale` (not `transform`) leaves translate/rotate utilities on buttons untouched;
+ * Tailwind's `transition` utility already animates it.
+ */
+@layer base {
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+  /* Long-press on a control must not select its label (content text stays selectable). */
+  button,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Installed-app feel: inside the dashboard shell the page itself never rubber-bands or
+   pull-to-refreshes (dialogs already contain their own scroll). */
+html:has(.app-shell) {
+  overscroll-behavior: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

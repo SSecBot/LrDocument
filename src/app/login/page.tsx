@@ -165,7 +165,7 @@ function LoginForm() {
         <div className="bg-surface border border-line rounded-xl p-6 relative">
           {/* Pending Approval Notification */}
           {isPendingApproval && (
-            <div className="mb-6 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 animate-in fade-in slide-in-from-top-2">
+            <div className="mb-6 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 animate-fade-in">
               <div className="flex items-start gap-3">
                 <Clock className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
                 <div className="text-sm">
@@ -192,7 +192,7 @@ function LoginForm() {
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="mb-6 p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-start gap-3 text-sm animate-in fade-in">
+            <div className="mb-6 p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-start gap-3 text-sm animate-fade-in">
               <AlertCircle className="w-5 h-5 text-rose-400 mt-0.5 shrink-0" />
               <span>{tx(errorMessage)}</span>
             </div>
@@ -346,7 +346,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 bg-brand hover:bg-brand-hover text-white font-medium py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full mt-2 bg-brand hover:bg-brand-hover text-white font-medium py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

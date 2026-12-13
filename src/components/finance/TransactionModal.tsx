@@ -259,7 +259,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <button
               type="button"
               onClick={() => handleTypeChange('gelir')}
-              className={`p-2.5 sm:p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+              className={`p-2.5 sm:p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition ${
                 type === 'gelir'
                   ? 'bg-brand-soft border-brand text-emerald-300'
                   : 'bg-surface-2 border-line text-subtle hover:text-white'
@@ -272,7 +272,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <button
               type="button"
               onClick={() => handleTypeChange('gider')}
-              className={`p-2.5 sm:p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+              className={`p-2.5 sm:p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition ${
                 type === 'gider'
                   ? 'bg-rose-950/60 border-rose-800/80 text-rose-300'
                   : 'bg-surface-2 border-line text-subtle hover:text-white'
@@ -343,7 +343,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     key={curr}
                     type="button"
                     onClick={() => setCurrency(curr)}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all ${
+                    className={`px-2.5 py-1 text-xs font-bold rounded-md transition ${
                       currency === curr
                         ? 'bg-surface-4 text-fg font-medium'
                         : 'text-subtle hover:text-white'
@@ -676,7 +676,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 onChange={(e) => setIsConfirmed(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-surface-4 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand"></div>
+              <div className="w-11 h-6 bg-surface-4 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition peer-checked:bg-brand"></div>
             </label>
           </div>
           )}
@@ -704,7 +704,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-brand hover:bg-brand-hover text-xs font-semibold text-white rounded-lg transition-all cursor-pointer"
+              className="px-5 py-2 bg-brand hover:bg-brand-hover text-xs font-semibold text-white rounded-lg transition cursor-pointer"
             >
               {editTransaction ? t('Değişiklikleri Kaydet') : t('İşlemi Kaydet')}
             </button>

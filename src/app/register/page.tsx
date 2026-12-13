@@ -164,7 +164,7 @@ function RegisterForm() {
             </div>
           ) : isSubmitted ? (
             /* Successful Registration - Message as required */
-            <div className="text-center py-4 space-y-5 animate-in zoom-in-95 duration-300">
+            <div className="text-center py-4 space-y-5 animate-fade-in">
               <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 mx-auto flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
@@ -192,7 +192,7 @@ function RegisterForm() {
             /* Registration Form */
             <>
               {errorMessage && (
-                <div className="mb-6 p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-start gap-3 text-sm animate-in fade-in">
+                <div className="mb-6 p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-start gap-3 text-sm animate-fade-in">
                   <AlertCircle className="w-5 h-5 text-rose-400 mt-0.5 shrink-0" />
                   <span>{tx(errorMessage)}</span>
                 </div>
@@ -320,7 +320,7 @@ function RegisterForm() {
                     <button
                       type="button"
                       onClick={() => setSubscriptionPlan('Aylık')}
-                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${subscriptionPlan === 'Aylık'
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${subscriptionPlan === 'Aylık'
                           ? 'bg-surface-3 text-white border border-line-strong'
                           : 'text-neutral-400 hover:text-white'
                         }`}
@@ -330,7 +330,7 @@ function RegisterForm() {
                     <button
                       type="button"
                       onClick={() => setSubscriptionPlan('Tek Seferlik')}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${subscriptionPlan === 'Tek Seferlik'
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${subscriptionPlan === 'Tek Seferlik'
                           ? 'bg-surface-4 text-fg border border-line-strong'
                           : 'text-neutral-400 hover:text-white'
                         }`}
@@ -439,7 +439,7 @@ function RegisterForm() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full mt-2 bg-brand hover:bg-brand-hover text-white font-medium py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full mt-2 bg-brand hover:bg-brand-hover text-white font-medium py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
