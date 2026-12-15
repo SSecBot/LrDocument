@@ -163,14 +163,16 @@ export function useSortable(ids: string[], onCommit: (ids: string[]) => void, sc
       const onUp = (ev: PointerEvent) => drag.current?.pointerId === ev.pointerId && end(true);
       const onCancel = (ev: PointerEvent) => drag.current?.pointerId === ev.pointerId && end(false);
       const onKey = (ev: KeyboardEvent) => ev.key === 'Escape' && end(false);
-      handle.addEventListener('pointermove', onMove);
-      handle.addEventListener('pointerup', onUp);
-      handle.addEventListener('pointercancel', onCancel);
+      // On window, not the handle: when React moves the dragged card in the DOM the handle loses pointer
+      // capture, and its own listeners would then miss the drop.
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
       window.addEventListener('keydown', onKey);
       drag.current.off = () => {
-        handle.removeEventListener('pointermove', onMove);
-        handle.removeEventListener('pointerup', onUp);
-        handle.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
         window.removeEventListener('keydown', onKey);
       };
       drag.current.frame = requestAnimationFrame(autoScroll);

@@ -497,7 +497,8 @@ export const DashboardOverview: React.FC = () => {
               <div
                 key={w.id}
                 ref={editing ? sortable.itemRef(w.id) : undefined}
-                className={`min-w-0 ${def(w.id).wide ? 'lg:col-span-2' : ''} ${
+                // self-start: the cell is as tall as its card, not its row (the drop target is the cell).
+                className={`min-w-0 self-start ${def(w.id).wide ? 'lg:col-span-2' : ''} ${
                   editing ? `relative rounded-xl outline-1 outline-dashed outline-offset-4 ${dragging ? 'outline-brand shadow-2xl shadow-black/50' : 'outline-line-strong'}` : ''
                 }`}
               >
