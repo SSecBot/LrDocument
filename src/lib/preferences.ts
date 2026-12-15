@@ -78,7 +78,7 @@ const fields = {
    */
   hiddenModules: z.array(z.enum(MODULE_KEYS)).max(MODULE_KEYS.length),
   dashboardWidgets: z
-    .array(z.object({ id: z.enum(['student', 'study', 'stats', 'notes', 'events', 'tasks', 'payments', 'month', 'exchange', 'academic', 'financeSummary', 'pinned']), visible: z.boolean() }).strict())
+    .array(z.object({ id: z.enum(['student', 'study', 'stats', 'notes', 'events', 'tasks', 'payments', 'month', 'exchange', 'academic', 'financeSummary', 'pinned']), visible: z.boolean(), col: z.enum(['left', 'right']).optional() }).strict())
     .max(20),
 };
 

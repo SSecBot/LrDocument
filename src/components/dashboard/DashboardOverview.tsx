@@ -5,6 +5,7 @@ import React, { useRef, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { PlatformBadge } from '@/components/ui/Badge';
 import { useSortable } from './useSortable';
+import { canStep, drop, segments, step, toCol, withCols, type Col } from './layout';
 import { AlertBanner } from './AlertBanner';
 import { VerificationBanner } from './VerificationBanner';
 import { AcademicSummaryWidget, ExchangeWidget, FinanceSummaryWidget, MonthCalendarWidget, PinnedNotesWidget } from './ExtraWidgets';
@@ -14,7 +15,7 @@ import { hasStudentAccess } from '@/lib/access';
 import { canEdit, canView, isCorporate } from '@/lib/corporate';
 import { customerSummary } from '@/lib/customers';
 import { isTransactionActiveOnDate } from '@/lib/recurringFinance';
-import { moveId, type UserPreferences } from '@/lib/preferences';
+import { type UserPreferences } from '@/lib/preferences';
 import {
   FileText,
   GraduationCap,
@@ -29,6 +30,8 @@ import {
   Pin,
   LayoutGrid,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   ChevronDown,
   EyeOff,
   GripVertical,
@@ -218,8 +221,9 @@ export const DashboardOverview: React.FC = () => {
     setPreference('dashboardWidgets', [...next, ...fullLayout.filter((w) => !available[w.id])]);
   };
   // A new order of the shown widgets; hidden ones keep their order after them.
-  const saveShownOrder = (ids: string[]) =>
-    saveLayout([...ids.map((id) => layout.find((w) => w.id === id)!), ...layout.filter((w) => !w.visible)]);
+  const saveShownOrder = (list: WidgetSetting[]) => {
+    if (list !== shown) saveLayout([...list, ...layout.filter((w) => !w.visible)]);
+  };
   const toggleWidget = (id: WidgetId) => saveLayout(layout.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w)));
   const dueLabel = (date: string) => (date === todayStr ? tl('Bugün') : date < todayStr ? tl('Gecikti · {v0}', { v0: formatTurkishDate(date) }) : formatTurkishDate(date));
   const dueCls = (date: string) => (date < todayStr ? 'text-rose-400' : date === todayStr ? 'text-amber-300' : 'text-muted');
@@ -401,11 +405,94 @@ export const DashboardOverview: React.FC = () => {
   };
   const shown = layout.filter((w) => w.visible);
   const hiddenWidgets = layout.filter((w) => !w.visible);
-  const shownIds = shown.map((w) => w.id);
-  const moveShown = (id: WidgetId, step: -1 | 1) => saveShownOrder(moveId(shownIds, id, step));
-  const sortable = useSortable(shownIds, saveShownOrder, scrollRef);
-  const ordered = editing ? sortable.order.map((id) => shown.find((w) => w.id === id)!).filter(Boolean) : shown;
+  const isWide = (id: string) => !!WIDGETS.find((d) => d.id === id)?.wide;
+  const moveShown = (id: WidgetId, dir: -1 | 1) => saveShownOrder(step(shown, id, dir, isWide));
+  const moveToCol = (id: WidgetId, col: Col) => saveShownOrder(toCol(shown, id, col, isWide));
+  const sortable = useSortable(shown, saveShownOrder, scrollRef, (list, id, hit) => drop(list, id, hit, isWide));
+  const ordered = editing ? sortable.order : shown;
+  const placed = withCols(ordered, isWide);
+  const listIndex = new Map(placed.map((w, i) => [w.id, i]));
   const def = (id: WidgetId) => WIDGETS.find((d) => d.id === id)!;
+
+  const renderItem = (w: WidgetSetting) => {
+    const label = tx(def(w.id).label);
+    const dragging = sortable.draggingId === w.id;
+    return (
+      <div
+        key={w.id}
+        ref={editing ? sortable.itemRef(w.id) : undefined}
+        // On a phone the columns are one list: `order` keeps the list order there.
+        style={isWide(w.id) ? undefined : { order: listIndex.get(w.id) }}
+        className={`min-w-0 ${
+          editing ? `relative rounded-xl outline-1 outline-dashed outline-offset-4 ${dragging ? 'outline-brand shadow-2xl shadow-black/50' : 'outline-line-strong'}` : ''
+        }`}
+      >
+        {editing && (
+          <div className="flex items-center gap-1 mb-2">
+            <button
+              {...sortable.handleProps(w.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  moveToCol(w.id, e.key === 'ArrowLeft' ? 'left' : 'right');
+                  return;
+                }
+                const dir = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+                if (!dir) return;
+                e.preventDefault();
+                moveShown(w.id, dir);
+              }}
+              aria-label={tl('{label}: sürükleyerek ya da ok tuşlarıyla taşıyın', { label })}
+              className={`min-w-0 h-9 pl-1.5 pr-3 flex items-center gap-1.5 rounded-lg border text-xs font-medium select-none transition-colors ${
+                dragging ? 'cursor-grabbing bg-surface-3 border-brand text-fg' : 'cursor-grab bg-surface-2 border-line-strong text-body hover:bg-surface-3'
+              }`}
+            >
+              <GripVertical className="w-4 h-4 text-muted shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+            <span className="flex-1" />
+            <button
+              onClick={() => moveShown(w.id, -1)}
+              disabled={!canStep(ordered, w.id, -1, isWide)}
+              aria-label={tl('{label} yukarı taşı', { label })}
+              className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
+            >
+              <ChevronUp className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => moveShown(w.id, 1)}
+              disabled={!canStep(ordered, w.id, 1, isWide)}
+              aria-label={tl('{label} aşağı taşı', { label })}
+              className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
+            {!isWide(w.id) && (
+              <button
+                onClick={() => moveToCol(w.id, w.col === 'right' ? 'left' : 'right')}
+                aria-label={w.col === 'right' ? tl('{label} sola taşı', { label }) : tl('{label} sağa taşı', { label })}
+                className="hidden lg:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2"
+              >
+                {w.col === 'right' ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+            )}
+            <button
+              onClick={() => toggleWidget(w.id)}
+              aria-label={tl('{label}: gizle', { label })}
+              title={tl('Gizle')}
+              className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-line text-subtle hover:text-rose-300 hover:border-rose-800 hover:bg-rose-950/30"
+            >
+              <EyeOff className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+        {/* While arranging, the cards are a picture of themselves: nothing inside reacts. */}
+        <div inert={editing} className={editing ? 'pointer-events-none select-none' : undefined}>
+          {widgetContent[w.id]}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div ref={scrollRef} className="flex-1 overflow-y-auto bg-app p-4 sm:p-5 lg:p-6">
@@ -477,7 +564,7 @@ export const DashboardOverview: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-subtle" role="status">
             <span className="flex items-center gap-1.5">
               <GripVertical className="w-4 h-4 text-muted shrink-0" />
-              {tl('Bölümleri tutamaçtan sürükleyerek sıralayın; göz düğmesiyle gizleyin.')}
+              {tl('Bölümleri tutamaçtan sürükleyip istediğiniz sütuna ve sıraya bırakın; göz düğmesiyle gizleyin.')}
             </span>
             <button
               onClick={() => setPreference('dashboardWidgets', [])}
@@ -489,73 +576,29 @@ export const DashboardOverview: React.FC = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-          {ordered.map((w, i) => {
-            const label = tx(def(w.id).label);
-            const dragging = sortable.draggingId === w.id;
+        <div className="flex flex-col gap-3 sm:gap-4">
+          {segments(placed, isWide).map((seg, n) => {
+            if ('wide' in seg) return renderItem(seg.wide);
+            const all = [...seg.left, ...seg.right].sort((a, b) => listIndex.get(a.id)! - listIndex.get(b.id)!);
+            const lastId = all[all.length - 1].id;
             return (
-              <div
-                key={w.id}
-                ref={editing ? sortable.itemRef(w.id) : undefined}
-                // self-start: the cell is as tall as its card, not its row (the drop target is the cell).
-                className={`min-w-0 self-start ${def(w.id).wide ? 'lg:col-span-2' : ''} ${
-                  editing ? `relative rounded-xl outline-1 outline-dashed outline-offset-4 ${dragging ? 'outline-brand shadow-2xl shadow-black/50' : 'outline-line-strong'}` : ''
-                }`}
-              >
-                {editing && (
-                  <div className="flex items-center gap-1 mb-2">
-                    <button
-                      {...sortable.handleProps(w.id)}
-                      onKeyDown={(e) => {
-                        const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0;
-                        if (!step) return;
-                        e.preventDefault();
-                        moveShown(w.id, step);
-                      }}
-                      aria-label={tl('{label}: sürükleyerek ya da ok tuşlarıyla taşıyın', { label })}
-                      className={`min-w-0 h-9 pl-1.5 pr-3 flex items-center gap-1.5 rounded-lg border text-xs font-medium select-none transition-colors ${
-                        dragging ? 'cursor-grabbing bg-surface-3 border-brand text-fg' : 'cursor-grab bg-surface-2 border-line-strong text-body hover:bg-surface-3'
-                      }`}
-                    >
-                      <GripVertical className="w-4 h-4 text-muted shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </button>
-                    <span className="flex-1" />
-                    <button
-                      onClick={() => moveShown(w.id, -1)}
-                      disabled={i === 0}
-                      aria-label={tl('{label} yukarı taşı', { label })}
-                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
-                    >
-                      <ChevronUp className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => moveShown(w.id, 1)}
-                      disabled={i === ordered.length - 1}
-                      aria-label={tl('{label} aşağı taşı', { label })}
-                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
-                    >
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => toggleWidget(w.id)}
-                      aria-label={tl('{label}: gizle', { label })}
-                      title={tl('Gizle')}
-                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-line text-subtle hover:text-rose-300 hover:border-rose-800 hover:bg-rose-950/30"
-                    >
-                      <EyeOff className="w-4 h-4" />
-                    </button>
+              // Two independent columns on a wide screen; on a phone `contents` makes them one list.
+              <div key={`band-${n}`} className="flex flex-col gap-3 sm:gap-4 lg:grid lg:grid-cols-2 lg:gap-4">
+                {(['left', 'right'] as const).map((col) => (
+                  <div key={col} ref={editing ? sortable.zoneRef(col, lastId) : undefined} className="contents lg:flex lg:flex-col lg:gap-4 lg:min-w-0">
+                    {seg[col].map(renderItem)}
+                    {editing && seg[col].length === 0 && (
+                      <div className="hidden lg:flex flex-1 min-h-32 items-center justify-center rounded-xl border border-dashed border-line text-xs text-muted">
+                        {tl('Bölümü buraya sürükleyin')}
+                      </div>
+                    )}
                   </div>
-                )}
-                {/* While arranging, the cards are a picture of themselves: nothing inside reacts. */}
-                <div inert={editing} className={editing ? 'pointer-events-none select-none' : undefined}>
-                  {widgetContent[w.id]}
-                </div>
+                ))}
               </div>
             );
           })}
           {shown.length === 0 && !editing && (
-            <div className="lg:col-span-2 rounded-xl border border-dashed border-line px-4 py-10 text-center text-xs text-muted">
+            <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-xs text-muted">
               {tl('Tüm bölümler gizli.')}{' '}
               <button onClick={() => setEditing(true)} className="text-emerald-400 hover:underline font-medium">
                 {tl('Bölüm ekle')}

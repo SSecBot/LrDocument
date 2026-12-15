@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { moveIdTo } from '@/lib/preferences';
+import { key, type Col, type Hit, type Slot } from './layout';
 
 const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EDGE = 64; // px from the scroll area's edge where dragging scrolls it
@@ -19,9 +19,9 @@ interface Drag {
   /** The translate applied to the dragged item now. */
   tx: number;
   ty: number;
-  startOrder: string[];
-  /** The order while dragging. */
-  live: string[];
+  startOrder: Slot[];
+  /** The layout while dragging. */
+  live: Slot[];
   /** No new swap until the neighbours finished moving (stops two items of different size swapping back and forth). */
   lockUntil: number;
   frame: number;
@@ -30,20 +30,36 @@ interface Drag {
 }
 
 /**
- * Drag-to-reorder for a grid of cards, with mouse, finger and pen alike (pointer events). Dragging starts
+ * Drag-to-reorder for the Genel bakış sections (see layout.ts), with mouse, finger and pen alike (pointer events). Dragging starts
  * only on a handle (`touch-action: none` there), so the page still scrolls with a finger anywhere else.
  * The card follows the pointer 1:1; the others slide to their new places (FLIP); near the top or bottom of
- * the scroll area the page scrolls along. The order is reported once, on drop; Escape cancels.
+ * the scroll area the page scrolls along. `move` decides the new layout for what is under the pointer: a
+ * card (its upper or lower half) or the empty end of a column (`zoneRef`). Reported once, on drop; Escape
+ * cancels.
  */
-export function useSortable(ids: string[], onCommit: (ids: string[]) => void, scroller: React.RefObject<HTMLElement | null>) {
-  const [liveOrder, setLiveOrder] = useState<string[] | null>(null);
-  const order = liveOrder ?? ids;
+export function useSortable<S extends Slot>(
+  list: S[],
+  onCommit: (list: S[]) => void,
+  scroller: React.RefObject<HTMLElement | null>,
+  move: (list: S[], id: string, hit: Hit) => S[]
+) {
+  const [liveOrder, setLiveOrder] = useState<S[] | null>(null);
+  const order = liveOrder ?? list;
   const items = useRef(new Map<string, HTMLElement>());
+  const zones = useRef(new Map<HTMLElement, { col: Col; lastId: string }>());
   const drag = useRef<Drag | null>(null);
   const before = useRef<Map<string, DOMRect> | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const place = (d: Drag) => {
+    // Moving to the other column mounts the card anew: carry on with the new element.
+    const now = items.current.get(d.id);
+    if (now && now !== d.el) {
+      d.el = now;
+      d.tx = d.ty = 0;
+      now.style.transition = 'none';
+      now.style.zIndex = '20';
+    }
     const r = d.el.getBoundingClientRect();
     d.tx = d.x - d.grabX - (r.left - d.tx);
     d.ty = d.y - d.grabY - (r.top - d.ty);
@@ -52,15 +68,24 @@ export function useSortable(ids: string[], onCommit: (ids: string[]) => void, sc
 
   const reorder = (d: Drag) => {
     if (performance.now() < d.lockUntil) return;
-    let target: string | null = null;
+    const inside = (r: DOMRect) => d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom;
+    let hit: Hit | null = null;
     items.current.forEach((el, id) => {
-      if (id === d.id || target) return;
+      if (id === d.id || hit) return;
       const r = el.getBoundingClientRect();
-      if (d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom) target = id;
+      if (inside(r)) hit = { kind: 'item', id, after: d.y > r.top + r.height / 2 };
     });
-    if (!target) return;
-    const next = moveIdTo(d.live, d.id, target);
-    if (next.join() === d.live.join()) return;
+    // A column's empty end: below its last card (not the gaps between cards).
+    if (!hit)
+      zones.current.forEach((z, el) => {
+        const r = el.getBoundingClientRect();
+        if (hit || !inside(r)) return;
+        const last = Math.max(r.top, ...[...items.current].filter(([id, c]) => id !== d.id && el.contains(c)).map(([, c]) => c.getBoundingClientRect().bottom));
+        if (d.y > last) hit = { ...z, kind: 'zone' };
+      });
+    if (!hit) return;
+    const next = move(d.live as S[], d.id, hit);
+    if (key(next) === key(d.live)) return;
     // Measure everyone before React moves them (FLIP "first").
     before.current = new Map([...items.current].map(([id, el]) => [id, el.getBoundingClientRect()]));
     d.lockUntil = performance.now() + 220;
@@ -91,7 +116,7 @@ export function useSortable(ids: string[], onCommit: (ids: string[]) => void, sc
       });
     }
     if (d) place(d);
-  }, [order.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key(order)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const autoScroll = () => {
     const d = drag.current;
@@ -120,7 +145,7 @@ export function useSortable(ids: string[], onCommit: (ids: string[]) => void, sc
     d.el.style.zIndex = '';
     setDraggingId(null);
     setLiveOrder(null);
-    if (commit && d.live.join() !== d.startOrder.join()) onCommit(d.live);
+    if (commit && key(d.live) !== key(d.startOrder)) onCommit(d.live as S[]);
   };
 
   const handleProps = (id: string) => ({
@@ -198,5 +223,12 @@ export function useSortable(ids: string[], onCommit: (ids: string[]) => void, sc
     else items.current.delete(id);
   };
 
-  return { order, draggingId, itemRef, handleProps };
+  /** A column of a band: dropping below its last card puts the card at the column's end. */
+  const zoneRef = (col: Col, lastId: string) => (el: HTMLElement | null) => {
+    if (!el) return;
+    for (const k of [...zones.current.keys()]) if (!k.isConnected) zones.current.delete(k);
+    zones.current.set(el, { col, lastId });
+  };
+
+  return { order, draggingId, itemRef, zoneRef, handleProps };
 }

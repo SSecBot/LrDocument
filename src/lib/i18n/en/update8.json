@@ -26,5 +26,9 @@
  "{v0}: yapılmadı olarak işaretle": "{v0}: mark as not done",
  "Haftada bir": "Once a week",
  "Hafta içi": "Weekdays",
- "Hafta sonu": "Weekends"
+ "Hafta sonu": "Weekends",
+ "{label} sola taşı": "Move {label} to the left",
+ "{label} sağa taşı": "Move {label} to the right",
+ "Bölümü buraya sürükleyin": "Drag a section here",
+ "Bölümleri tutamaçtan sürükleyip istediğiniz sütuna ve sıraya bırakın; göz düğmesiyle gizleyin.": "Drag sections by their handle into any column and position; hide them with the eye button."
 }
