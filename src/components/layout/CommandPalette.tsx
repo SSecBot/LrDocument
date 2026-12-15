@@ -3,6 +3,7 @@
 import { t as tl, tx } from '@/lib/i18n';
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { canEdit, canView } from '@/lib/corporate';
 import {
   Search,
   FileText,
@@ -13,6 +14,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { formatCurrencyTRY } from '@/lib/utils';
+import { isRoutine } from '@/lib/routines';
 
 export const CommandPalette: React.FC = () => {
   const {
@@ -26,7 +28,15 @@ export const CommandPalette: React.FC = () => {
     setPreference,
     setActiveNoteId,
     addNote,
+    currentUser,
   } = useAppStore();
+  // Kurumsal permissions and the sections turned off in Ayarlar.
+  const show = {
+    notes: canView(currentUser, 'notes'),
+    work: canView(currentUser, 'work'),
+    calendar: canView(currentUser, 'calendar'),
+    finance: canView(currentUser, 'finance'),
+  };
 
   const [query, setQuery] = useState('');
 
@@ -49,15 +59,15 @@ export const CommandPalette: React.FC = () => {
 
   const q = query.toLowerCase().trim();
 
-  const matchingNotes = notes.filter(n =>
+  const matchingNotes = !show.notes ? [] : notes.filter(n =>
     !q || n.title.toLowerCase().includes(q) || n.tags.some(t => t.toLowerCase().includes(q))
   ).slice(0, 3);
 
-  const matchingKanban = kanbanCards.filter(k =>
+  const matchingKanban = !show.work ? [] : kanbanCards.filter(k =>
     !q || k.title.toLowerCase().includes(q) || k.tags.some(t => t.toLowerCase().includes(q))
   ).slice(0, 3);
 
-  const matchingTransactions = transactions.filter(t =>
+  const matchingTransactions = !show.finance ? [] : transactions.filter(t =>
     !q || t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q)
   ).slice(0, 3);
 
@@ -119,7 +129,7 @@ export const CommandPalette: React.FC = () => {
           <div className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted px-2">{tl('Hızlı İşlemler')}</span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-              <button
+              {canEdit(currentUser, 'notes') && <button
                 onClick={() => {
                   const id = addNote();
                   handleSelectNote(id);
@@ -128,23 +138,23 @@ export const CommandPalette: React.FC = () => {
               >
                 <Plus className="w-4 h-4 text-emerald-400" />
                 <span>{tl('Yeni Not Oluştur')}</span>
-              </button>
+              </button>}
 
-              <button
+              {show.work && <button
                 onClick={handleSelectTasks}
                 className="flex items-center gap-2 p-2.5 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs font-semibold text-white transition-colors text-left"
               >
                 <CheckSquare className="w-4 h-4 text-sky-400" />
                 <span>{tl('Görevleri Aç')}</span>
-              </button>
+              </button>}
 
-              <button
+              {show.work && <button
                 onClick={handleSelectKanban}
                 className="flex items-center gap-2 p-2.5 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs font-semibold text-white transition-colors text-left"
               >
                 <Kanban className="w-4 h-4 text-emerald-400" />
                 <span>{tl('Kanban Panosunu Aç')}</span>
-              </button>
+              </button>}
             </div>
           </div>
 
@@ -225,37 +235,37 @@ export const CommandPalette: React.FC = () => {
           <div className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted px-2">{tl('Modüllere Git')}</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
-              <button
+              {show.work && <button
                 onClick={handleSelectKanban}
                 className="flex items-center gap-1.5 p-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs text-white transition-colors text-left"
               >
                 <Kanban className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{tl('Kanban (')}{kanbanCards.length})</span>
-              </button>
+              </button>}
 
-              <button
+              {show.work && <button
                 onClick={handleSelectTasks}
                 className="flex items-center gap-1.5 p-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs text-white transition-colors text-left"
               >
                 <CheckSquare className="w-3.5 h-3.5 text-amber-400" />
-                <span>{tl('Görevler (')}{tasks.filter(t => !t.completed).length})</span>
-              </button>
+                <span>{tl('Görevler (')}{tasks.filter(t => !t.completed && !isRoutine(t)).length})</span>
+              </button>}
 
-              <button
+              {show.calendar && <button
                 onClick={handleSelectCalendar}
                 className="flex items-center gap-1.5 p-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs text-white transition-colors text-left"
               >
                 <Calendar className="w-3.5 h-3.5 text-purple-400" />
                 <span>{tl('Takvim')}</span>
-              </button>
+              </button>}
 
-              <button
+              {show.finance && <button
                 onClick={handleSelectFinance}
                 className="flex items-center gap-1.5 p-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs text-white transition-colors text-left"
               >
                 <Wallet className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{tl('Finans')}</span>
-              </button>
+              </button>}
             </div>
           </div>
         </div>

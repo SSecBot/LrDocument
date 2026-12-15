@@ -5,6 +5,8 @@ import React, { useRef, useState } from 'react';
 import { useNewItemRequest } from '@/lib/shortcuts';
 import { useAppStore, getEffectiveTaskPriority } from '@/store/useAppStore';
 import { TaskItem } from './TaskItem';
+import { RoutineTasks } from './RoutineTasks';
+import { isRoutine } from '@/lib/routines';
 import { TaskPriority } from '@/types';
 import {
   CheckSquare,
@@ -16,7 +18,10 @@ import {
 import { toLocalDateString } from '@/lib/utils';
 
 export const TasksWorkspace: React.FC = () => {
-  const { tasks, addTask, systemSettings } = useAppStore();
+  const { tasks: allTasks, addTask, systemSettings } = useAppStore();
+  // Düzenli görevler have their own card; everything below counts and lists the normal tasks.
+  const routines = allTasks.filter(isRoutine);
+  const tasks = allTasks.filter((t) => !isRoutine(t));
 
   const [activeFilter, setActiveFilter] = useState<'all' | 'today' | 'high' | 'pending' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -191,6 +196,8 @@ export const TasksWorkspace: React.FC = () => {
             <span>{tl('Görev Ekle')}</span>
           </button>
         </form>
+
+        <RoutineTasks routines={routines} />
 
         {/* Filter Bar & Search */}
         <div className="flex items-center justify-between gap-3 flex-wrap pt-1">

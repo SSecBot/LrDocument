@@ -6,12 +6,13 @@ import { Kanban, ListChecks } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { TasksWorkspace } from './TasksWorkspace';
 import { KanbanWorkspace } from '@/components/kanban/KanbanWorkspace';
+import { isRoutine } from '@/lib/routines';
 
 /** Görevler: the task list and the Kanban board on one page, switched with a segmented control. */
 export function WorkWorkspace() {
   const { preferences, setPreference, tasks, kanbanCards } = useAppStore();
   const view = preferences.tasksView;
-  const openTasks = tasks.filter((t) => !t.completed).length;
+  const openTasks = tasks.filter((t) => !t.completed && !isRoutine(t)).length;
   const openCards = kanbanCards.filter((c) => c.columnId !== 'tamamlandi').length;
 
   const tabs = [

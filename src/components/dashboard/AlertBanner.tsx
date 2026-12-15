@@ -14,6 +14,7 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { formatTurkishDate, formatCurrencyTRY, toLocalDateString } from '@/lib/utils';
+import { canView } from '@/lib/corporate';
 
 export const AlertBanner: React.FC = () => {
   const {
@@ -23,7 +24,10 @@ export const AlertBanner: React.FC = () => {
     toggleTask,
     toggleTransactionConfirmation,
     setActiveTab,
+    currentUser,
   } = useAppStore();
+  // Kurumsal permissions and the sections turned off in Ayarlar.
+  const work = canView(currentUser, 'work');
 
   const [isDismissed, setIsDismissed] = useState(false);
 
@@ -31,22 +35,22 @@ export const AlertBanner: React.FC = () => {
   const nowTime = new Date().setHours(0, 0, 0, 0);
 
   // 1. Overdue uncompleted tasks
-  const overdueTasks = tasks.filter((t) => isTaskOverdue(t));
+  const overdueTasks = work ? tasks.filter((t) => isTaskOverdue(t)) : [];
 
   // 2. Today's pending tasks (a task whose saat already passed is listed as overdue instead)
-  const todayTasks = tasks.filter((t) => {
+  const todayTasks = !work ? [] : tasks.filter((t) => {
     if (t.completed || !t.dueDate || isTaskOverdue(t)) return false;
     return t.dueDate === todayStr;
   });
 
   // 3. Overdue / pending release events
-  const overdueEvents = events.filter((ev) => {
+  const overdueEvents = !canView(currentUser, 'calendar') ? [] : events.filter((ev) => {
     if (ev.status === 'yayinlandi') return false;
     return new Date(ev.date).getTime() <= nowTime;
   });
 
   // 4. Overdue unconfirmed financial transactions
-  const overdueTransactions = transactions.filter((t) => isTransactionOverdue(t));
+  const overdueTransactions = canView(currentUser, 'finance') ? transactions.filter((t) => isTransactionOverdue(t)) : [];
 
   const totalAlertCount = overdueTasks.length + todayTasks.length + overdueEvents.length + overdueTransactions.length;
 

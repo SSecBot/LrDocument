@@ -9,26 +9,28 @@ import { StudentProfileCard } from './StudentProfileCard';
 import { StudentVerificationCard } from './StudentVerificationCard';
 import { AcademicSettingsCard } from './AcademicSettingsCard';
 import { hasStudentAccess } from '@/lib/access';
-import { ORG_ROLE_LABEL } from '@/lib/corporate';
+import { ORG_ROLE_LABEL, canView } from '@/lib/corporate';
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { Message, Panel, fieldCls, labelCls, primaryBtn } from './settingsUi';
 import { EmailSection, EmailVerificationPanel, TwoFactorSection } from './SecuritySections';
 import { StudentEmailSection } from './StudentEmailSection';
 import { AccountSwitchSection, SupportSection } from './SupportSections';
 import { DeleteAccountSection } from './DeleteAccountSection';
-import { CurrencyPanel, InstallAppPanel, NotesPanel, NotificationsPanel, ShortcutsPanel } from './PreferenceExtras';
+import { CurrencyPanel, InstallAppPanel, NotesPanel, NotificationsPanel, SectionsPanel, ShortcutsPanel } from './PreferenceExtras';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 export function SettingsView() {
   const { currentUser, settingsSection, setSettingsSection } = useAppStore();
-  const student = hasStudentAccess(currentUser);
+  // Öğrenci bilgileri stay even with Ders Takibi turned off in Ayarlar › Bölümler.
+  const student = hasStudentAccess(currentUser ? { ...currentUser, hiddenModules: [] } : null);
+  const studyTracking = hasStudentAccess(currentUser);
 
   const tabs: { id: SettingsSection; label: string; show: boolean }[] = [
     { id: 'hesap', label: tl('Hesap'), show: true },
     // Corporate members sign in with the code their owner manages; no e-mail / password of their own.
     { id: 'guvenlik', label: tl('Güvenlik'), show: !currentUser?.memberId },
     { id: 'ogrenci', label: tl('Öğrenci bilgileri'), show: student },
-    { id: 'ders', label: tl('Ders takibi'), show: student },
+    { id: 'ders', label: tl('Ders takibi'), show: studyTracking },
     { id: 'tercihler', label: tl('Tercihler'), show: true },
     { id: 'destek', label: tl('Destek'), show: true },
   ];
@@ -236,9 +238,10 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
 }
 
 function PreferencesSection() {
-  const { preferences, setPreference } = useAppStore();
+  const { preferences, setPreference, currentUser } = useAppStore();
   return (
     <>
+      <SectionsPanel />
       <Panel title={tl('Dil')} description={tl('Uygulamanın, bildirimlerin ve e-postaların dili. Hesabınıza kaydedilir; tüm cihazlarınızda geçerli olur.')}>
         <LanguageSwitcher />
       </Panel>
@@ -256,7 +259,7 @@ function PreferencesSection() {
           />
         </div>
       </Panel>
-      <NotesPanel />
+      {canView(currentUser, 'notes') && <NotesPanel />}
       <CurrencyPanel />
       <NotificationsPanel />
       <ShortcutsPanel />

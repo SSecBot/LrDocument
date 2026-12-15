@@ -33,5 +33,7 @@
  "{n} değişiklik bekliyor": "{n:change|changes} waiting",
  "İnternet bağlantısı yok. Çalışmaya devam edebilirsiniz; değişiklikleriniz bu cihazda saklanır ve bağlantı gelince diğer cihazlardakilerle birleştirilerek kaydedilir.": "No internet connection. You can keep working; your changes are kept on this device and saved, merged with your other devices' changes, once you are back online.",
  "Değişiklikleriniz sunucuya gönderiliyor.": "Your changes are being sent to the server.",
- "Çevrimdışı çalışabilmek için verilerinizin bir kopyası bu cihazın tarayıcı depolamasında tutulur ve çıkış yaptığınızda silinir. Çerez olarak yalnızca oturumunuzu ve dil seçiminizi tanıyan, JavaScript’in okuyamadığı çerezler vardır.": "To work offline, a copy of your data is kept in this device's browser storage and is deleted when you log out. The only cookies are ones that identify your session and language choice, which JavaScript cannot read."
+ "Çevrimdışı çalışabilmek için verilerinizin bir kopyası bu cihazın tarayıcı depolamasında tutulur ve çıkış yaptığınızda silinir. Çerez olarak yalnızca oturumunuzu ve dil seçiminizi tanıyan, JavaScript’in okuyamadığı çerezler vardır.": "To work offline, a copy of your data is kept in this device's browser storage and is deleted when you log out. The only cookies are ones that identify your session and language choice, which JavaScript cannot read.",
+ "Yeni sürüm hazır": "A new version is ready",
+ "Son düzeltmeleri almak için yenileyin.": "Reload to get the latest fixes."
 }

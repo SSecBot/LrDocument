@@ -3,7 +3,10 @@
 import { t, tx } from '@/lib/i18n';
 import { responseError, thrownError } from '@/lib/errors';
 import React, { useEffect, useRef, useState } from 'react';
-import { BellRing, Download, Keyboard, Loader2, MonitorSmartphone, Play, Upload, Volume2 } from 'lucide-react';
+import { BellRing, Building2, Calendar, CheckSquare, Download, FileText, GraduationCap, Keyboard, Loader2, MonitorSmartphone, Play, Upload, Volume2, Wallet } from 'lucide-react';
+import { canView, isCorporate } from '@/lib/corporate';
+import { hasStudentAccess } from '@/lib/access';
+import type { ModuleKey } from '@/lib/preferences';
 import { playNotificationSound, resetNotificationSound } from '@/lib/notificationSound';
 import { openShortcutsHelp } from '@/components/layout/Shortcuts';
 import { enableDesktopNotifications, useAppStore } from '@/store/useAppStore';
@@ -422,6 +425,63 @@ export function NotesPanel() {
           <input type="checkbox" className="mt-1 w-4 h-4 accent-[var(--color-brand)]" checked={preferences.pdfSpread} onChange={(e) => setPreference('pdfSpread', e.target.checked)} />
         </label>
       </div>
+    </Panel>
+  );
+}
+
+/**
+ * Ayarlar › Tercihler › Bölümler: a section the person does not use (Finans, Görevler…) is turned off
+ * and hidden everywhere — menu, shortcuts, search, Genel bakış, calendar layers and notifications.
+ * Only the interface: the records stay and come back when the section is turned on again.
+ */
+export function SectionsPanel() {
+  const { currentUser, preferences, setPreference } = useAppStore();
+  // What the account may use at all (account type, kurumsal permissions), whatever is turned off now.
+  const user = currentUser ? { ...currentUser, hiddenModules: [] } : null;
+  const corporate = isCorporate(user);
+  const rows: { key: ModuleKey; label: string; hint: string; icon: React.ElementType; show: boolean }[] = [
+    { key: 'notes', label: corporate ? t('Notlar (ortak ve şahsi)') : t('Notlar'), hint: t('Notlar, tablolar ve PDF notları'), icon: FileText, show: canView(user, 'notes') },
+    { key: 'tasks', label: t('Görevler'), hint: t('Görev listesi ve Kanban panosu'), icon: CheckSquare, show: canView(user, 'work') },
+    { key: 'calendar', label: t('Takvim'), hint: t('Etkinlikler ve aylık takvim'), icon: Calendar, show: canView(user, 'calendar') },
+    { key: 'academic', label: t('Ders Takibi'), hint: t('Ders programı, devamsızlık, sınavlar ve ders hatırlatmaları'), icon: GraduationCap, show: hasStudentAccess(user) },
+    { key: 'finance', label: corporate ? t('Finans (ortak ve şahsi)') : t('Finans'), hint: t('Gelir, gider ve ödemeler'), icon: Wallet, show: canView(user, 'finance') },
+    { key: 'customers', label: t('Müşteriler'), hint: t('Müşteri kayıtları ve aylık ödemeleri'), icon: Building2, show: canView(user, 'customers') },
+  ];
+  const hidden = preferences.hiddenModules;
+  const toggle = (key: ModuleKey, on: boolean) =>
+    setPreference('hiddenModules', on ? hidden.filter((k) => k !== key) : [...hidden.filter((k) => k !== key), key]);
+
+  return (
+    <Panel
+      title={t('Bölümler')}
+      description={t('Kullanmadığınız bölümleri kapatın: menüden, kısayollardan, aramadan, Genel bakıştan ve bildirimlerden kalkar. Kayıtlarınız silinmez; bölümü açınca hepsi yerinde olur.')}
+    >
+      <ul className="divide-y divide-line">
+        {rows
+          .filter((r) => r.show)
+          .map(({ key, label, hint, icon: Icon }) => {
+            const on = !hidden.includes(key);
+            return (
+              <li key={key}>
+                <label className="flex items-center gap-3 py-3 cursor-pointer">
+                  <Icon className={`w-4 h-4 shrink-0 ${on ? 'text-subtle' : 'text-muted'}`} />
+                  <span className="flex-1 min-w-0">
+                    <span className={`block text-sm ${on ? 'text-body' : 'text-muted'}`}>{tx(label)}</span>
+                    <span className="block text-xs text-muted mt-0.5">{tx(hint)}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-checked={on}
+                    className="w-4 h-4 shrink-0 accent-[var(--color-brand)]"
+                    checked={on}
+                    onChange={(e) => toggle(key, e.target.checked)}
+                  />
+                </label>
+              </li>
+            );
+          })}
+      </ul>
     </Panel>
   );
 }

@@ -1,10 +1,10 @@
 'use client';
 
 import { t as tl, tx } from '@/lib/i18n';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { PlatformBadge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { useSortable } from './useSortable';
 import { AlertBanner } from './AlertBanner';
 import { VerificationBanner } from './VerificationBanner';
 import { AcademicSummaryWidget, ExchangeWidget, FinanceSummaryWidget, MonthCalendarWidget, PinnedNotesWidget } from './ExtraWidgets';
@@ -30,11 +30,14 @@ import {
   LayoutGrid,
   ChevronUp,
   ChevronDown,
-  Eye,
   EyeOff,
+  GripVertical,
+  Check,
+  RotateCcw,
 } from 'lucide-react';
 import { ActiveTab, FinanceTransaction } from '@/types';
 import { formatTurkishDate, getRelativeTimeTurkish, formatCurrencyTRY, toLocalDateString } from '@/lib/utils';
+import { isRoutine } from '@/lib/routines';
 
 type WidgetSetting = UserPreferences['dashboardWidgets'][number];
 type WidgetId = WidgetSetting['id'];
@@ -123,9 +126,10 @@ export const DashboardOverview: React.FC = () => {
     addNote,
   } = useAppStore();
   const [editing, setEditing] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const todayStr = toLocalDateString();
-  const pendingTasks = tasks.filter((t) => !t.completed).length;
+  const pendingTasks = tasks.filter((t) => !t.completed && !isRoutine(t)).length;
   const futureEvents = events.filter((e) => e.date >= todayStr && e.status !== 'iptal');
 
   const totalIncome = transactions.filter((t) => t.type === 'gelir').reduce((sum, t) => sum + t.amount, 0);
@@ -213,10 +217,9 @@ export const DashboardOverview: React.FC = () => {
     // Widgets not available now keep their entry, so a later permission change does not lose their place.
     setPreference('dashboardWidgets', [...next, ...fullLayout.filter((w) => !available[w.id])]);
   };
-  const moveWidget = (id: WidgetId, step: -1 | 1) => {
-    const order = moveId(layout.map((w) => w.id), id, step);
-    saveLayout(order.map((wid) => layout.find((w) => w.id === wid)!));
-  };
+  // A new order of the shown widgets; hidden ones keep their order after them.
+  const saveShownOrder = (ids: string[]) =>
+    saveLayout([...ids.map((id) => layout.find((w) => w.id === id)!), ...layout.filter((w) => !w.visible)]);
   const toggleWidget = (id: WidgetId) => saveLayout(layout.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w)));
   const dueLabel = (date: string) => (date === todayStr ? tl('Bugün') : date < todayStr ? tl('Gecikti · {v0}', { v0: formatTurkishDate(date) }) : formatTurkishDate(date));
   const dueCls = (date: string) => (date < todayStr ? 'text-rose-400' : date === todayStr ? 'text-amber-300' : 'text-muted');
@@ -397,9 +400,15 @@ export const DashboardOverview: React.FC = () => {
     pinned: <PinnedNotesWidget />,
   };
   const shown = layout.filter((w) => w.visible);
+  const hiddenWidgets = layout.filter((w) => !w.visible);
+  const shownIds = shown.map((w) => w.id);
+  const moveShown = (id: WidgetId, step: -1 | 1) => saveShownOrder(moveId(shownIds, id, step));
+  const sortable = useSortable(shownIds, saveShownOrder, scrollRef);
+  const ordered = editing ? sortable.order.map((id) => shown.find((w) => w.id === id)!).filter(Boolean) : shown;
+  const def = (id: WidgetId) => WIDGETS.find((d) => d.id === id)!;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-app p-4 sm:p-5 lg:p-6">
+    <div ref={scrollRef} className="flex-1 overflow-y-auto bg-app p-4 sm:p-5 lg:p-6">
       <div className="max-w-6xl mx-auto space-y-4">
         <VerificationBanner />
         <AlertBanner />
@@ -451,23 +460,100 @@ export const DashboardOverview: React.FC = () => {
               </button>
             )}
             <button
-              onClick={() => setEditing(true)}
-              className="shrink-0 h-9 px-3 bg-surface-2 hover:bg-surface-3 border border-line text-body text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors"
-              title={tl('Genel bakıştaki bölümleri seç ve sırala')}
+              onClick={() => setEditing((v) => !v)}
+              aria-pressed={editing}
+              className={`shrink-0 h-9 px-3 border text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${
+                editing ? 'bg-brand hover:bg-brand-hover border-brand text-white font-semibold' : 'bg-surface-2 hover:bg-surface-3 border-line text-body'
+              }`}
+              title={editing ? tl('Düzenlemeyi bitir') : tl('Genel bakıştaki bölümleri sürükleyerek sırala, gizle ya da ekle')}
             >
-              <LayoutGrid className="w-4 h-4 text-subtle" />
-              {tl('Düzenle')}
+              {editing ? <Check className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4 text-subtle" />}
+              {editing ? tl('Bitti') : tl('Düzenle')}
             </button>
           </div>
         </div>
 
+        {editing && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-subtle" role="status">
+            <span className="flex items-center gap-1.5">
+              <GripVertical className="w-4 h-4 text-muted shrink-0" />
+              {tl('Bölümleri tutamaçtan sürükleyerek sıralayın; göz düğmesiyle gizleyin.')}
+            </span>
+            <button
+              onClick={() => setPreference('dashboardWidgets', [])}
+              className="h-8 px-2.5 rounded-lg border border-line hover:bg-surface-2 text-subtle hover:text-fg flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {tl('Varsayılana dön')}
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-          {shown.map((w) => (
-            <div key={w.id} className={`min-w-0 ${WIDGETS.find((d) => d.id === w.id)?.wide ? 'lg:col-span-2' : ''}`}>
-              {widgetContent[w.id]}
-            </div>
-          ))}
-          {shown.length === 0 && (
+          {ordered.map((w, i) => {
+            const label = tx(def(w.id).label);
+            const dragging = sortable.draggingId === w.id;
+            return (
+              <div
+                key={w.id}
+                ref={editing ? sortable.itemRef(w.id) : undefined}
+                className={`min-w-0 ${def(w.id).wide ? 'lg:col-span-2' : ''} ${
+                  editing ? `relative rounded-xl outline-1 outline-dashed outline-offset-4 ${dragging ? 'outline-brand shadow-2xl shadow-black/50' : 'outline-line-strong'}` : ''
+                }`}
+              >
+                {editing && (
+                  <div className="flex items-center gap-1 mb-2">
+                    <button
+                      {...sortable.handleProps(w.id)}
+                      onKeyDown={(e) => {
+                        const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0;
+                        if (!step) return;
+                        e.preventDefault();
+                        moveShown(w.id, step);
+                      }}
+                      aria-label={tl('{label}: sürükleyerek ya da ok tuşlarıyla taşıyın', { label })}
+                      className={`min-w-0 h-9 pl-1.5 pr-3 flex items-center gap-1.5 rounded-lg border text-xs font-medium select-none transition-colors ${
+                        dragging ? 'cursor-grabbing bg-surface-3 border-brand text-fg' : 'cursor-grab bg-surface-2 border-line-strong text-body hover:bg-surface-3'
+                      }`}
+                    >
+                      <GripVertical className="w-4 h-4 text-muted shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </button>
+                    <span className="flex-1" />
+                    <button
+                      onClick={() => moveShown(w.id, -1)}
+                      disabled={i === 0}
+                      aria-label={tl('{label} yukarı taşı', { label })}
+                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => moveShown(w.id, 1)}
+                      disabled={i === ordered.length - 1}
+                      aria-label={tl('{label} aşağı taşı', { label })}
+                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => toggleWidget(w.id)}
+                      aria-label={tl('{label}: gizle', { label })}
+                      title={tl('Gizle')}
+                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-line text-subtle hover:text-rose-300 hover:border-rose-800 hover:bg-rose-950/30"
+                    >
+                      <EyeOff className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+                {/* While arranging, the cards are a picture of themselves: nothing inside reacts. */}
+                <div inert={editing} className={editing ? 'pointer-events-none select-none' : undefined}>
+                  {widgetContent[w.id]}
+                </div>
+              </div>
+            );
+          })}
+          {shown.length === 0 && !editing && (
             <div className="lg:col-span-2 rounded-xl border border-dashed border-line px-4 py-10 text-center text-xs text-muted">
               {tl('Tüm bölümler gizli.')}{' '}
               <button onClick={() => setEditing(true)} className="text-emerald-400 hover:underline font-medium">
@@ -476,61 +562,27 @@ export const DashboardOverview: React.FC = () => {
             </div>
           )}
         </div>
+
+        {editing && hiddenWidgets.length > 0 && (
+          <section className="rounded-xl border border-dashed border-line-strong p-3 sm:p-4" aria-label={tl('Gizli bölümler')}>
+            <h2 className="text-xs font-semibold text-subtle mb-2">{tl('Gizli bölümler: eklemek için dokunun')}</h2>
+            <div className="flex flex-wrap gap-2">
+              {hiddenWidgets.map((w) => (
+                <button
+                  key={w.id}
+                  onClick={() => toggleWidget(w.id)}
+                  title={tx(def(w.id).hint)}
+                  className="h-9 px-3 rounded-lg bg-surface-2 hover:bg-surface-3 active:scale-[0.97] border border-line text-xs text-body flex items-center gap-1.5 transition-[transform,background-color]"
+                >
+                  <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                  {tx(def(w.id).label)}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
-      <Modal isOpen={editing} onClose={() => setEditing(false)} title={tl('Genel bakışı düzenle')} subtitle={tl('Bölümleri gösterin, gizleyin ve sıralayın.')} maxWidth="max-w-md">
-        <ul className="divide-y divide-line rounded-lg border border-line">
-          {layout.map((w, i) => {
-            const def = WIDGETS.find((d) => d.id === w.id)!;
-            return (
-              <li key={w.id} className="flex items-center gap-2 px-3 py-2">
-                <button
-                  onClick={() => toggleWidget(w.id)}
-                  aria-pressed={w.visible}
-                  aria-label={`${def.label}: ${w.visible ? 'gizle' : 'göster'}`}
-                  title={w.visible ? tl('Gizle') : tl('Göster')}
-                  className={`w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-md border transition-colors ${
-                    w.visible ? 'border-brand/50 text-emerald-400 bg-brand/10' : 'border-line text-muted hover:text-fg'
-                  }`}
-                >
-                  {w.visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                </button>
-                <div className="flex-1 min-w-0">
-                  <p className={`text-sm truncate ${w.visible ? 'text-fg' : 'text-muted'}`}>{tx(def.label)}</p>
-                  <p className="text-[11px] text-muted truncate">{tx(def.hint)}</p>
-                </div>
-                <button
-                  onClick={() => moveWidget(w.id, -1)}
-                  disabled={i === 0}
-                  aria-label={tl('{label} yukarı taşı', { label: def.label })}
-                  className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-md text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
-                >
-                  <ChevronUp className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => moveWidget(w.id, 1)}
-                  disabled={i === layout.length - 1}
-                  aria-label={tl('{label} aşağı taşı', { label: def.label })}
-                  className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-md text-muted hover:text-fg hover:bg-surface-2 disabled:opacity-30"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="modal-actions">
-          <button
-            onClick={() => setPreference('dashboardWidgets', [])}
-            className="h-10 px-4 text-xs text-subtle hover:text-fg rounded-lg border border-line hover:bg-surface-2"
-          >
-            {tl('Varsayılana dön')}
-          </button>
-          <button onClick={() => setEditing(false)} className="h-10 px-4 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg">
-            {tl('Tamam')}
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 };

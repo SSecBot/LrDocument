@@ -1,0 +1,19 @@
+{
+ "Düzenlemeyi bitir": "Finish editing",
+ "Genel bakıştaki bölümleri sürükleyerek sırala, gizle ya da ekle": "Drag to reorder, hide or add the sections of the overview",
+ "Bölümleri tutamaçtan sürükleyerek sıralayın; göz düğmesiyle gizleyin.": "Drag sections by their handle to reorder them; hide them with the eye button.",
+ "{label}: sürükleyerek ya da ok tuşlarıyla taşıyın": "{label}: move by dragging or with the arrow keys",
+ "{label}: gizle": "{label}: hide",
+ "Gizli bölümler": "Hidden sections",
+ "Gizli bölümler: eklemek için dokunun": "Hidden sections: tap to add",
+ "Notlar (ortak ve şahsi)": "Notes (shared and personal)",
+ "Notlar, tablolar ve PDF notları": "Notes, tables and PDF notes",
+ "Görev listesi ve Kanban panosu": "Task list and Kanban board",
+ "Etkinlikler ve aylık takvim": "Events and the monthly calendar",
+ "Ders programı, devamsızlık, sınavlar ve ders hatırlatmaları": "Class schedule, absences, exams and class reminders",
+ "Finans (ortak ve şahsi)": "Finance (shared and personal)",
+ "Gelir, gider ve ödemeler": "Income, expenses and payments",
+ "Müşteri kayıtları ve aylık ödemeleri": "Customer records and their monthly payments",
+ "Bölümler": "Sections",
+ "Kullanmadığınız bölümleri kapatın: menüden, kısayollardan, aramadan, Genel bakıştan ve bildirimlerden kalkar. Kayıtlarınız silinmez; bölümü açınca hepsi yerinde olur.": "Turn off the sections you don't use: they disappear from the menu, shortcuts, search, the overview and notifications. Your records are not deleted; turn the section back on and everything is still there."
+}

@@ -135,6 +135,12 @@ model Task {
   dueTime        String?
   linkedNoteId   String?
   linkedScriptId String?
+  /// Düzenli görev: 'gunluk' (every day) or 'haftalik' (every week); null = a normal task.
+  repeat         String?
+  /// Haftalık: days of the week, "1,3,5" (1 = Pazartesi … 7 = Pazar); null = once on any day of the week.
+  repeatDays     String?
+  /// Düzenli görev: the last day it was done (YYYY-MM-DD); "done today / this week" is derived from it.
+  doneOn         String?
   /// Display name of who added it (kurumsal: owner or member).
   createdBy      String?
   createdAt      DateTime  @default(now())

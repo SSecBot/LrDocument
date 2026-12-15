@@ -22,7 +22,7 @@ import {
   CustomerPayment,
 } from '@/types';
 import { INITIAL_FINANCE_CATEGORIES } from '@/data/initialData';
-import { DEFAULT_PREFERENCES, parsePreferences, type UserPreferences } from '@/lib/preferences';
+import { DEFAULT_PREFERENCES, parsePreferences, type ModuleKey, type UserPreferences } from '@/lib/preferences';
 import { DEFAULT_SYSTEM_SETTINGS, resolveSystemSettings, type SystemSettings } from '@/lib/systemSettings';
 import { formatCurrencyTRY, generateId, toLocalDateString } from '@/lib/utils';
 import { playNotificationSound, resetNotificationSound } from '@/lib/notificationSound';
@@ -744,7 +744,24 @@ export function getComputedNotifications(): AppNotification[] {
     }
   });
 
-  return notifs.filter((n) => !globalState.preferences.dismissedNotificationIds.includes(n.id));
+  const hidden = globalState.preferences.hiddenModules;
+  return notifs.filter((n) => !globalState.preferences.dismissedNotificationIds.includes(n.id) && !isTabHidden(n.targetTab, hidden));
+}
+
+/** Section of a page, for the sections a person turned off in Ayarlar (preferences.hiddenModules). */
+const TAB_SECTION: Partial<Record<ActiveTab, ModuleKey>> = {
+  notes: 'notes',
+  personalNotes: 'notes',
+  tasks: 'tasks',
+  calendar: 'calendar',
+  finance: 'finance',
+  personalFinance: 'finance',
+  academic: 'academic',
+  customers: 'customers',
+};
+export function isTabHidden(tab: ActiveTab | undefined, hidden: readonly string[] = globalState.preferences.hiddenModules): boolean {
+  const section = tab && TAB_SECTION[tab];
+  return !!section && hidden.includes(section);
 }
 
 // ---------------------------------------------------------------------------
@@ -2054,7 +2071,8 @@ const deleteFinanceCategory = (id: string) => {
 };
 
 const setActiveTab = (tab: ActiveTab) => {
-  globalState.activeTab = tab;
+  // A section turned off in Ayarlar (an old notification, a link) opens the overview instead.
+  globalState.activeTab = isTabHidden(tab) ? 'dashboard' : tab;
   notify();
 };
 
@@ -2110,6 +2128,16 @@ function personalUser(user: UserProfile | null): UserProfile | null {
   return { ...user, permissions: { notes: 'edit', customers: 'none', work: 'none', calendar: 'none', finance: 'edit' } };
 }
 
+/** The user as components see it: sections turned off in Ayarlar count as not allowed (canView, hasStudentAccess). */
+let viewCache: { user: UserProfile; hidden: readonly string[]; view: UserProfile } | null = null;
+function viewUser(user: UserProfile | null): UserProfile | null {
+  const hidden = globalState.preferences.hiddenModules;
+  if (!user || !hidden.length) return user;
+  // Same object while nothing changed: effects that depend on currentUser do not rerun on every render.
+  if (viewCache?.user !== user || viewCache.hidden !== hidden) viewCache = { user, hidden, view: { ...user, hiddenModules: hidden } };
+  return viewCache.view;
+}
+
 export function useAppStore(): AppState {
   const [, setTick] = useState(0);
   const space = useContext(SpaceContext);
@@ -2139,7 +2167,7 @@ export function useAppStore(): AppState {
     preferences: globalState.preferences,
     setPreference,
 
-    currentUser: space === 'personal' ? personalUser(globalState.currentUser) : globalState.currentUser,
+    currentUser: viewUser(space === 'personal' ? personalUser(globalState.currentUser) : globalState.currentUser),
     isAuthenticated: globalState.isAuthenticated,
     isLoadingAuth: globalState.isLoadingAuth,
     isLoadingData: globalState.isLoadingData,

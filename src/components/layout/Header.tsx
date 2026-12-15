@@ -1,12 +1,13 @@
 'use client';
 
 import { SyncStatus } from './SyncStatus';
+import { UpdateCheck } from './UpdateCheck';
 import { t, tx } from '@/lib/i18n';
 import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/useAppStore';
 import { NotificationPanel } from '@/components/notifications/NotificationPanel';
-import { canEdit, isCorporate } from '@/lib/corporate';
+import { canEdit, canView, isCorporate } from '@/lib/corporate';
 import { AccountSwitcher } from './AccountSwitcher';
 import {
   Menu,
@@ -104,7 +105,7 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-14 border-b border-line bg-surface px-2 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 select-none relative z-30">
+    <header className="kb-hide h-14 border-b border-line bg-surface px-2 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 select-none relative z-30">
       {/* Left: Hamburger menu + Title / Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {/* Mobile Hamburger Toggle (md:hidden) */}
@@ -141,6 +142,7 @@ export const Header: React.FC = () => {
       {/* Right controls */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <SyncStatus />
+        <UpdateCheck />
         {/* Live Currency Rates & Multi-Currency Indicator Popover (phones see rates on the Finance page) */}
         <div className="relative hidden sm:block">
           <button
@@ -212,6 +214,7 @@ export const Header: React.FC = () => {
                   </div>
                 </div>
 
+                {canView(currentUser, 'finance') && (
                 <div className="p-2 rounded-lg bg-surface border border-emerald-900/60 text-[11px] text-emerald-300 flex items-center justify-between">
                   <span>{t('Gelir / Gider Yönetimine Git')}</span>
                   <button
@@ -224,6 +227,7 @@ export const Header: React.FC = () => {
                     {t('Aç →')}
                   </button>
                 </div>
+                )}
               </div>
             </>
           )}

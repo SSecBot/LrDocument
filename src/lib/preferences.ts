@@ -4,6 +4,10 @@ import { z } from 'zod';
  * Per-user UI state. Stored encrypted on the server (User.preferences) — the browser keeps
  * nothing in cookies, localStorage or caches apart from the httpOnly session cookie.
  */
+/** Sections a person can turn off (see hiddenModules). */
+export const MODULE_KEYS = ['notes', 'tasks', 'calendar', 'finance', 'academic', 'customers'] as const;
+export type ModuleKey = (typeof MODULE_KEYS)[number];
+
 const fields = {
   sidebarCollapsed: z.boolean(),
   notesPanelCollapsed: z.boolean(),
@@ -68,6 +72,11 @@ const fields = {
   guideSeen: z.boolean(),
   /** "Ana ekrana ekle" reminder: the person chose "Bir daha gösterme". */
   installPromptOff: z.boolean(),
+  /**
+   * Bölümler the person turned off in Ayarlar: hidden everywhere (menu, shortcuts, search, Genel bakış,
+   * calendar layers, notifications). Only the interface: the records stay and come back when it is on.
+   */
+  hiddenModules: z.array(z.enum(MODULE_KEYS)).max(MODULE_KEYS.length),
   dashboardWidgets: z
     .array(z.object({ id: z.enum(['student', 'study', 'stats', 'notes', 'events', 'tasks', 'payments', 'month', 'exchange', 'academic', 'financeSummary', 'pinned']), visible: z.boolean() }).strict())
     .max(20),
@@ -106,6 +115,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   notificationSoundFileId: null,
   notificationVolume: 0.7,
   pdfZoomDesktop: null,
+  hiddenModules: [],
   dashboardWidgets: [],
 };
 

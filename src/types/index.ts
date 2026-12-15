@@ -36,6 +36,12 @@ export interface Task {
   /** Saat on the due day (HH:mm); none = the whole day */
   dueTime?: string;
   linkedNoteId?: string;
+  /** Düzenli görev: every day / every week (see src/lib/routines.ts); none = a normal task. */
+  repeat?: 'gunluk' | 'haftalik' | null;
+  /** Haftalık: "1,3,5" (1 = Pazartesi … 7 = Pazar); none = once on any day of the week. */
+  repeatDays?: string | null;
+  /** Düzenli görev: last day it was done (YYYY-MM-DD). */
+  doneOn?: string | null;
   /** Who added it (shown in corporate workspaces) */
   createdBy?: string | null;
   createdAt: string;
@@ -242,6 +248,8 @@ export interface UserProfile {
   twoFactorEnabled?: boolean;
   /** Interface language of the account. */
   locale?: 'tr' | 'en';
+  /** Sections turned off in Ayarlar; set on the copy components get (useAppStore), never by the server. */
+  hiddenModules?: readonly string[];
 }
 
 export interface AdminUserItem {

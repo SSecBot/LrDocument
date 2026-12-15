@@ -3,7 +3,7 @@
 import { t, tx } from '@/lib/i18n';
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { SpaceContext, useAppStore } from '@/store/useAppStore';
+import { SpaceContext, isTabHidden, useAppStore } from '@/store/useAppStore';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { CommandPalette } from '@/components/layout/CommandPalette';
@@ -135,19 +135,19 @@ export default function DashboardPage() {
         )}
 
         <main className="flex-1 flex overflow-hidden">
-          {(activeTab === 'dashboard' || access === 'none') && <DashboardOverview />}
+          {(activeTab === 'dashboard' || access === 'none' || isTabHidden(activeTab)) && <DashboardOverview />}
           {activeTab === 'notes' && access !== 'none' && <NotesWorkspace />}
           {activeTab === 'customers' && access !== 'none' && <CustomersWorkspace />}
           {activeTab === 'tasks' && access !== 'none' && <WorkWorkspace />}
           {activeTab === 'calendar' && access !== 'none' && <CalendarWorkspace />}
           {activeTab === 'finance' && access !== 'none' && <FinanceWorkspace />}
           {/* Kurumsal "Şahsi" spaces: the same pages with the person's private records. */}
-          {activeTab === 'personalNotes' && corporate && (
+          {activeTab === 'personalNotes' && corporate && !isTabHidden(activeTab) && (
             <SpaceContext.Provider value="personal">
               <NotesWorkspace />
             </SpaceContext.Provider>
           )}
-          {activeTab === 'personalFinance' && corporate && (
+          {activeTab === 'personalFinance' && corporate && !isTabHidden(activeTab) && (
             <SpaceContext.Provider value="personal">
               <FinanceWorkspace />
             </SpaceContext.Provider>

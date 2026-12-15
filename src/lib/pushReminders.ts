@@ -1,7 +1,7 @@
 import { prisma } from './prisma';
 import { decryptBytes, decryptRow, decryptText, encryptBytes } from './dataCrypto';
 import { packFile, unpackFile } from './storedFiles';
-import { personDevices, sendPush, workspaceDevices, type PushPayload } from './push';
+import { personDevices, sendPush, withoutHidden, workspaceDevices, type PushPayload } from './push';
 import type { CorpModule } from './corporate';
 import { isTransactionActiveOnDate } from './recurringFinance';
 import { academicDataSchema } from './academic/schema';
@@ -9,6 +9,7 @@ import { hasCalendar, isHoliday } from './academic/grading';
 import { courseStudyStats, studyWarning } from './academic/study';
 import type { FinanceTransaction } from '@/types';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
+import { isDoneFor, isDueOn } from './routines';
 
 // ---------------------------------------------------------------------------
 // Reminders pushed to phones, tablets and computers while the app is closed:
@@ -75,7 +76,9 @@ async function remind(
 ): Promise<number> {
   const items = await unsent(all);
   if (!items.length) return 0;
-  const devices = who ? await personDevices(userId, who) : await workspaceDevices(userId, module);
+  const found = who ? await personDevices(userId, who) : await workspaceDevices(userId, module);
+  // Reminders without a module are the student's (Ders Takibi).
+  const devices = await withoutHidden(userId, found, module ?? 'academic');
   if (!devices.length) return 0;
   // Mark first: a slow push service must not cause a second copy on the next run.
   await prisma.pushSent.createMany({ data: items.map((i) => ({ key: i.key })) });
@@ -191,6 +194,26 @@ async function taskTimeReminders(userId: string, now: Now): Promise<number> {
     due,
     (i) => ({ title: 'Görevin süresi doldu', body: i.label, tab: 'tasks', tag: 'lr-task-time' }),
     (n, list) => ({ title: `${n} görevin süresi doldu`, body: list, tab: 'tasks', tag: 'lr-task-time' })
+  );
+}
+
+/** Düzenli görev with a saat: on each of its days, at that time, unless it is already done. */
+async function routineReminders(userId: string, now: Now): Promise<number> {
+  const rows = await prisma.task.findMany({ where: { userId, completed: false, repeat: { not: null }, dueTime: { not: null } } });
+  const due: Item[] = [];
+  for (const raw of rows) {
+    const t = decryptRow('task', userId, raw);
+    if (!isDueOn(t, now.date) || isDoneFor(t, now.date)) continue;
+    const since = now.minutes - toMin(t.dueTime!);
+    if (since < 0 || since >= CLASS_WINDOW_MIN) continue;
+    due.push({ key: `routine:${t.id}:${now.date}`, label: `${t.dueTime} ${t.title || 'Düzenli görev'}` });
+  }
+  return remind(
+    userId,
+    'work',
+    due,
+    (i) => ({ title: 'Düzenli görev zamanı', body: i.label, tab: 'tasks', tag: 'lr-routine' }),
+    (n, list) => ({ title: `${n} düzenli görevin zamanı`, body: list, tab: 'tasks', tag: 'lr-routine' })
   );
 }
 
@@ -381,6 +404,7 @@ export async function runReminderSweep(opts: { ignoreHours?: boolean; now?: Date
       try {
         if (withDay) total += await dayReminders(userId, now.date);
         total += await taskTimeReminders(userId, now);
+        total += await routineReminders(userId, now);
         total += await studentReminders(userId, now, withDay);
       } catch (err) {
         console.warn('[push] hatırlatma hatası:', (err as Error).message);

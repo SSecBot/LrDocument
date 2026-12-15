@@ -80,7 +80,12 @@ export const ENTITY_MODULE: Record<string, CorpModule> = {
 interface PermissionHolder {
   accountType?: string | null;
   permissions?: CorpPermissions | null;
+  /** Sections the person turned off in Ayarlar (preferences.hiddenModules; client only). */
+  hiddenModules?: readonly string[] | null;
 }
+
+/** Corporate module → the section key a person can turn off (preferences.hiddenModules). */
+export const MODULE_HIDE_KEY = { notes: 'notes', customers: 'customers', work: 'tasks', calendar: 'calendar', finance: 'finance' } as const;
 
 export function isCorporate(user: PermissionHolder | null | undefined): boolean {
   return user?.accountType === 'CORPORATE';
@@ -89,6 +94,7 @@ export function isCorporate(user: PermissionHolder | null | undefined): boolean 
 /** Non-corporate accounts have every module except Müşteriler (corporate only). */
 export function accessOf(user: PermissionHolder | null | undefined, module: CorpModule): CorpAccess {
   if (!user) return 'none';
+  if (user.hiddenModules?.includes(MODULE_HIDE_KEY[module])) return 'none';
   if (!isCorporate(user)) return module === 'customers' ? 'none' : 'edit';
   return user.permissions?.[module] ?? 'edit';
 }

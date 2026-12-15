@@ -300,7 +300,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
     >
       {/* Top action bar */}
       <div className="flex items-center justify-between px-3.5 sm:px-6 py-3 border-b border-line bg-surface gap-3 flex-wrap">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+        <div className="kb-hide flex items-center gap-2 flex-1 min-w-[200px]">
           {onBack && (
             <button
               onClick={onBack}
@@ -373,7 +373,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
 
           {/* View switches */}
           {isText && (
-          <div className="flex bg-surface-2 p-1 rounded-lg border border-line-strong">
+          <div className="kb-hide flex bg-surface-2 p-1 rounded-lg border border-line-strong">
             <button
               onClick={() => setViewMode('edit')}
               className={`min-h-[32px] px-2.5 py-1 text-xs font-medium rounded-lg flex items-center gap-1 transition-colors ${
@@ -412,7 +412,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
             <>
           <button
             onClick={() => togglePinNote(note.id)}
-            className={`min-h-[38px] min-w-[38px] p-2 rounded-xl border transition-colors flex items-center justify-center ${
+            className={`kb-hide min-h-[38px] min-w-[38px] p-2 rounded-xl border transition-colors flex items-center justify-center ${
               note.isPinned
                 ? 'bg-amber-950/40 border-amber-600/50 text-amber-300'
                 : 'bg-surface-2 border-line-strong text-subtle hover:text-white'
@@ -424,7 +424,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
 
           <button
             onClick={() => toggleFavoriteNote(note.id)}
-            className={`min-h-[38px] min-w-[38px] p-2 rounded-xl border transition-colors flex items-center justify-center ${
+            className={`kb-hide min-h-[38px] min-w-[38px] p-2 rounded-xl border transition-colors flex items-center justify-center ${
               note.isFavorite
                 ? 'bg-amber-950/40 border-amber-600/50 text-amber-400 fill-amber-400'
                 : 'bg-surface-2 border-line-strong text-subtle hover:text-white'
@@ -440,19 +440,19 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
           {isText && (
           <button
             onClick={handleCopyMarkdown}
-            className="min-h-[38px] min-w-[38px] p-2 bg-surface-2 hover:bg-surface-3 border border-line-strong text-subtle hover:text-white rounded-lg transition-colors flex items-center justify-center"
+            className="kb-hide min-h-[38px] min-w-[38px] p-2 bg-surface-2 hover:bg-surface-3 border border-line-strong text-subtle hover:text-white rounded-lg transition-colors flex items-center justify-center"
             title={tl('Markdown İçeriğini Kopyala')}
           >
             <Copy className="w-4 h-4" />
           </button>
           )}
 
-          <NoteDownloadMenu note={note} />
+          <span className="kb-hide contents"><NoteDownloadMenu note={note} /></span>
 
           {viewMode !== 'preview' && (
           <button
             onClick={handleCreateTaskFromNote}
-            className="hidden lg:flex min-h-[38px] px-2.5 py-1.5 bg-surface-2 hover:bg-surface-3 border border-line-strong text-body rounded-lg text-xs font-medium items-center gap-1.5 transition-colors"
+            className="kb-hide hidden lg:flex min-h-[38px] px-2.5 py-1.5 bg-surface-2 hover:bg-surface-3 border border-line-strong text-body rounded-lg text-xs font-medium items-center gap-1.5 transition-colors"
             title={tl('Bu not için görev ekle')}
           >
             <CheckSquare className="w-3.5 h-3.5" />
@@ -467,7 +467,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
               deleteNote(note.id);
               if (onBack) onBack();
             }}
-            className="min-h-[38px] min-w-[38px] p-2 bg-surface-2 hover:bg-rose-950/40 border border-line-strong hover:border-rose-800 text-subtle hover:text-rose-300 rounded-lg transition-colors flex items-center justify-center"
+            className="kb-hide min-h-[38px] min-w-[38px] p-2 bg-surface-2 hover:bg-rose-950/40 border border-line-strong hover:border-rose-800 text-subtle hover:text-rose-300 rounded-lg transition-colors flex items-center justify-center"
             title={tl('Notu Sil')}
           >
             <Trash2 className="w-4 h-4" />
@@ -477,7 +477,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
       </div>
 
       {/* Metadata bar: Folder, Tags, Dates */}
-      <div className="flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2 bg-surface border-b border-line text-xs text-subtle flex-wrap">
+      <div className="kb-hide flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2 bg-surface border-b border-line text-xs text-subtle flex-wrap">
         {/* Folder Select */}
         <div className="flex items-center gap-1.5">
           <Folder className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -582,7 +582,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
         {/* Editor Column */}
         {viewMode === 'edit' && (
           <div className="flex flex-col h-full w-full">
-            <div className="px-4 py-2 bg-surface border-b border-line text-[11px] font-medium text-muted">{tl('Markdown ve formül')}</div>
+            <div className="kb-hide px-4 py-2 bg-surface border-b border-line text-[11px] font-medium text-muted">{tl('Markdown ve formül')}</div>
             <textarea
               ref={textareaRef}
               value={note.content}
@@ -694,7 +694,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({ note, onBack }) => {
 
       {/* Footer stats bar */}
       {isText && (
-      <div className="flex items-center justify-between px-4 sm:px-6 py-2 border-t border-line bg-surface text-xs text-muted">
+      <div className="kb-hide flex items-center justify-between px-4 sm:px-6 py-2 border-t border-line bg-surface text-xs text-muted">
         <div className="flex items-center gap-3 sm:gap-4 text-[11px]">
           <span>{wordCount} kelime</span>
           <span>{charCount} karakter</span>

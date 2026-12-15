@@ -196,6 +196,10 @@ body {
 .modal-backdrop[data-keyboard='true'] { height: var(--vv-height, 100dvh); }
 /* iPhone / iPad keyboard outside dialogs: the app fits the area above it (see KeyboardAware.tsx). */
 html[data-keyboard='true'] .app-shell { height: var(--vv-height, 100dvh); }
+/* Typing with the on-screen keyboard up: only the text and its format buttons stay (the keyboard
+   takes half a tablet screen, the rest of the chrome would leave the text a single line).
+   A part that holds the focused field (search, title) stays. */
+html[data-keyboard='true'] .kb-hide:not(:focus-within) { display: none; }
 /* Text areas keep their scrolling to themselves: reaching the end does not drag the page (on
    iPhone / iPad with the keyboard up that pans the whole view). */
 .app-shell textarea { overscroll-behavior: contain; }

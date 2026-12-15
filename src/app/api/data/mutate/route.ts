@@ -5,7 +5,8 @@ import { BadRequestError, handleRouteError, rateLimit, readJsonObject, tooManyRe
 import { decryptText, encryptRow, type EncryptedModel } from '@/lib/dataCrypto';
 import { ENTITY_MODULE, accessOf } from '@/lib/corporate';
 import { publish, toClientShape } from '@/lib/realtime';
-import { sendPush, workspaceDevices } from '@/lib/push';
+import { sendPush, withoutHidden, workspaceDevices } from '@/lib/push';
+import { cleanDays, isRoutine } from '@/lib/routines';
 
 type Row = Record<string, unknown>;
 
@@ -159,10 +160,17 @@ const ENTITIES: Record<string, EntityDef> = {
           ? d.startDate
           : null,
       dueDate: optText(d.dueDate, 40),
-      // Saat: only together with a due day.
-      dueTime: typeof d.dueDate === 'string' && DATE_RE.test(d.dueDate) && typeof d.dueTime === 'string' && TIME_RE.test(d.dueTime) ? d.dueTime : null,
+      // Saat: only together with a due day, or on a düzenli görev (its time of day).
+      dueTime:
+        (isRoutine(d) || (typeof d.dueDate === 'string' && DATE_RE.test(d.dueDate))) && typeof d.dueTime === 'string' && TIME_RE.test(d.dueTime)
+          ? d.dueTime
+          : null,
       linkedNoteId: ref(d.linkedNoteId),
       completedAt: optDate(d.completedAt),
+      // Düzenli görev (src/lib/routines.ts)
+      repeat: isRoutine(d) ? (d.repeat as string) : null,
+      repeatDays: d.repeat === 'haftalik' ? cleanDays(d.repeatDays) : null,
+      doneOn: isRoutine(d) && typeof d.doneOn === 'string' && DATE_RE.test(d.doneOn) ? d.doneOn : null,
     }),
     createOnly: (_d, ctx) => ({ createdBy: ctx.author }),
   },
@@ -399,7 +407,7 @@ export async function POST(req: Request) {
       const push = activityPush(entity as string, plain, existing ? ctx : null, session.name);
       if (push) {
         const entityModule = ENTITY_MODULE[entity as string];
-        after(async () => sendPush(await workspaceDevices(userId, entityModule, { memberId: session.memberId ?? null }), { ...push, tag: `act-${entity}-${rawId}` }));
+        after(async () => sendPush(await withoutHidden(userId, await workspaceDevices(userId, entityModule, { memberId: session.memberId ?? null }), entityModule), { ...push, tag: `act-${entity}-${rawId}` }));
       }
     }
 

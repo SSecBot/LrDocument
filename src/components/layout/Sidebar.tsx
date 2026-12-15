@@ -2,7 +2,7 @@
 
 import { t as tl, tx } from '@/lib/i18n';
 import React from 'react';
-import { useAppStore } from '@/store/useAppStore';
+import { isTabHidden, useAppStore } from '@/store/useAppStore';
 import { ActiveTab } from '@/types';
 import {
   LayoutDashboard,
@@ -28,6 +28,7 @@ import { hasStudentAccess } from '@/lib/access';
 import { canView, isCorporate } from '@/lib/corporate';
 import { AccountSwitcher } from './AccountSwitcher';
 import { useSwipe } from '@/lib/shortcuts';
+import { isRoutine } from '@/lib/routines';
 
 interface NavItem {
   id: ActiveTab;
@@ -56,12 +57,12 @@ export const Sidebar: React.FC = () => {
   const drawerSwipe = useSwipe<HTMLDivElement>({ onLeft: () => setIsMobileSidebarOpen(false), enabled: preferences.touchGestures });
   const corporate = isCorporate(currentUser);
   const [accountMenuOpen, setAccountMenuOpen] = React.useState(false);
-  const openWork = tasks.filter((t) => !t.completed).length + kanbanCards.filter((c) => c.columnId !== 'tamamlandi').length;
+  const openWork = tasks.filter((t) => !t.completed && !isRoutine(t)).length + kanbanCards.filter((c) => c.columnId !== 'tamamlandi').length;
 
   const groups: { title: string; items: NavItem[] }[] = [
     {
       title: corporate ? currentUser?.organization || tl('Kurum') : tl('Çalışma alanı'),
-      items: [
+      items: ([
         { id: 'dashboard', label: tl('Genel Bakış'), icon: LayoutDashboard },
         // Kurumsal: everyone also has private notes and finances, outside the shared workspace.
         ...(corporate ? [{ id: 'personalNotes' as ActiveTab, label: tl('Şahsi Notlar'), icon: NotebookPen }] : []),
@@ -73,7 +74,7 @@ export const Sidebar: React.FC = () => {
         ...(hasStudentAccess(currentUser) ? [{ id: 'academic' as ActiveTab, label: tl('Ders Takibi'), icon: GraduationCap }] : []),
         ...(canView(currentUser, 'finance') ? [{ id: 'finance' as ActiveTab, label: tl('Finans'), icon: Wallet }] : []),
         ...(corporate ? [{ id: 'personalFinance' as ActiveTab, label: tl('Şahsi Finans'), icon: PiggyBank }] : []),
-      ],
+      ] as NavItem[]).filter((item) => !isTabHidden(item.id)),
     },
   ];
 

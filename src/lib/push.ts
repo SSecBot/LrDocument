@@ -2,8 +2,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import webpush from 'web-push';
 import { prisma } from './prisma';
-import { databaseDir } from './dataCrypto';
-import { canView, parsePermissions, type CorpModule } from './corporate';
+import { databaseDir, decryptText } from './dataCrypto';
+import { MODULE_HIDE_KEY, canView, parsePermissions, type CorpModule } from './corporate';
+import { readMemberPreferences } from './memberPreferences';
+import { parsePreferences, type ModuleKey } from './preferences';
 import { normalizeLocale, translatorFor, type Locale } from './i18n/server';
 
 // ---------------------------------------------------------------------------
@@ -212,18 +214,41 @@ export async function sendPush(subs: Sub[], payload: PushPayload): Promise<numbe
 }
 
 /** Devices of one person of an account ("owner" or a member id), for their private ("Şahsi") records. */
-export async function personDevices(ownerId: string, who: string): Promise<Sub[]> {
+export async function personDevices(ownerId: string, who: string): Promise<(Sub & { memberId: string | null })[]> {
   return prisma.pushSubscription.findMany({
     where: { userId: ownerId, memberId: who === 'owner' ? null : who },
-    select: { id: true, endpoint: true, p256dh: true, auth: true },
+    select: { id: true, endpoint: true, p256dh: true, auth: true, memberId: true },
   });
+}
+
+/** Sections a person turned off in Ayarlar (owner: the account's preferences; kurumsal member: their own). */
+async function hiddenModulesOf(ownerId: string, memberId: string | null): Promise<readonly ModuleKey[]> {
+  let raw: unknown = {};
+  if (memberId) raw = await readMemberPreferences(memberId);
+  else {
+    const user = await prisma.user.findUnique({ where: { id: ownerId }, select: { preferences: true } });
+    try {
+      raw = user?.preferences ? JSON.parse(decryptText(ownerId, user.preferences) || '{}') : {};
+    } catch {}
+  }
+  return parsePreferences(raw).hiddenModules;
+}
+
+/** Leaves out the devices of people who turned this section off: it is hidden for them everywhere. */
+export async function withoutHidden<T extends { memberId?: string | null }>(ownerId: string, subs: T[], section: ModuleKey | CorpModule): Promise<T[]> {
+  if (!subs.length) return subs;
+  const key: ModuleKey = section in MODULE_HIDE_KEY ? MODULE_HIDE_KEY[section as CorpModule] : (section as ModuleKey);
+  const people = [...new Set(subs.map((s) => s.memberId ?? null))];
+  const off = new Set<string | null>();
+  await Promise.all(people.map(async (m) => ((await hiddenModulesOf(ownerId, m)).includes(key) ? off.add(m) : null)));
+  return off.size ? subs.filter((s) => !off.has(s.memberId ?? null)) : subs;
 }
 
 /**
  * Devices of an account that may see a module: the owner's devices, plus (kurumsal) the devices of
  * members whose permissions allow it. `exclude` skips the person who made the change.
  */
-export async function workspaceDevices(ownerId: string, module: CorpModule | null, exclude?: { memberId: string | null }): Promise<Sub[]> {
+export async function workspaceDevices(ownerId: string, module: CorpModule | null, exclude?: { memberId: string | null }): Promise<(Sub & { memberId: string | null })[]> {
   const subs = await prisma.pushSubscription.findMany({ where: { userId: ownerId }, select: { id: true, endpoint: true, p256dh: true, auth: true, memberId: true } });
   if (!subs.length) return [];
   const memberIds = [...new Set(subs.map((s) => s.memberId).filter((x): x is string => !!x))];

@@ -40,8 +40,14 @@ const securityHeaders = [
     : []),
 ];
 
+// One id per build: the server's .next/BUILD_ID (/api/version) and the copy built into the browser
+// bundle match, so an open tab or installed app can tell it runs an older version (UpdateCheck.tsx).
+const buildId = Date.now().toString(36);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  generateBuildId: async () => buildId,
+  env: { LR_BUILD_ID: buildId },
   experimental: {
     // Every API request passes the proxy (CSRF check), which buffers the body up to this size and
     // silently cuts what is beyond it. Room for the largest upload (PDF notes: 25 MB) and backups;
