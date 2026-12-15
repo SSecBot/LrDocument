@@ -30,5 +30,7 @@
  "{label} sola taşı": "Move {label} to the left",
  "{label} sağa taşı": "Move {label} to the right",
  "Bölümü buraya sürükleyin": "Drag a section here",
- "Bölümleri tutamaçtan sürükleyip istediğiniz sütuna ve sıraya bırakın; göz düğmesiyle gizleyin.": "Drag sections by their handle into any column and position; hide them with the eye button."
+ "Bölümleri tutamaçtan sürükleyip istediğiniz sütuna ve sıraya bırakın; göz düğmesiyle gizleyin.": "Drag sections by their handle into any column and position; hide them with the eye button.",
+ "Süre (isteğe bağlı)": "Duration (optional)",
+ "Süre yok": "No duration"
 }

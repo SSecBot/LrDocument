@@ -2,11 +2,12 @@
 
 import { t as tl, tx } from '@/lib/i18n';
 import React, { useState } from 'react';
-import { Check, Clock, Pencil, Plus, Repeat, Trash2, X } from 'lucide-react';
+import { Check, Clock, Pencil, Plus, Repeat, Timer, Trash2, X } from 'lucide-react';
 import { confirmDelete } from '@/components/ui/ConfirmDialog';
 import { useAppStore } from '@/store/useAppStore';
 import { canEdit } from '@/lib/corporate';
-import { WEEKDAYS, WEEKDAY_SHORT, isDoneFor, isDueOn, parseDays, repeatLabel, type Repeat as RepeatKind } from '@/lib/routines';
+import { formatDuration } from '@/lib/academic/study';
+import { DURATIONS, WEEKDAYS, WEEKDAY_SHORT, endTime, isDoneFor, isDueOn, parseDays, repeatLabel, type Repeat as RepeatKind } from '@/lib/routines';
 import { toLocalDateString } from '@/lib/utils';
 import type { Task } from '@/types';
 
@@ -16,8 +17,10 @@ interface Draft {
   repeat: RepeatKind;
   days: number[];
   time: string;
+  /** Minutes; 0 = not set. */
+  duration: number;
 }
-const EMPTY: Draft = { title: '', repeat: 'gunluk', days: [], time: '' };
+const EMPTY: Draft = { title: '', repeat: 'gunluk', days: [], time: '', duration: 0 };
 
 /**
  * Görevler › Düzenli görevler: what has to be done every day or every week. Ticking one marks it
@@ -43,6 +46,7 @@ export function RoutineTasks({ routines }: { routines: Task[] }) {
       repeat: draft.repeat,
       repeatDays: draft.repeat === 'haftalik' && draft.days.length ? draft.days.join(',') : undefined,
       dueTime: draft.time || undefined,
+      durationMin: draft.duration || undefined,
     };
     if (draft.id) updateTask(draft.id, fields);
     else addTask({ ...fields, completed: false, priority: systemSettings.tasks.defaultPriority });
@@ -74,7 +78,14 @@ export function RoutineTasks({ routines }: { routines: Task[] }) {
               <>
                 <span aria-hidden="true">·</span>
                 <Clock className="w-3 h-3 shrink-0" />
-                {r.dueTime}
+                {r.durationMin ? `${r.dueTime}–${endTime(r.dueTime, r.durationMin)}` : r.dueTime}
+              </>
+            )}
+            {!!r.durationMin && (
+              <>
+                <span aria-hidden="true">·</span>
+                {!r.dueTime && <Timer className="w-3 h-3 shrink-0" />}
+                {formatDuration(r.durationMin)}
               </>
             )}
           </p>
@@ -82,7 +93,7 @@ export function RoutineTasks({ routines }: { routines: Task[] }) {
         {editable && (
           <div className="flex items-center gap-0.5 shrink-0">
             <button
-              onClick={() => setDraft({ id: r.id, title: r.title, repeat: r.repeat ?? 'gunluk', days: parseDays(r.repeatDays), time: r.dueTime ?? '' })}
+              onClick={() => setDraft({ id: r.id, title: r.title, repeat: r.repeat ?? 'gunluk', days: parseDays(r.repeatDays), time: r.dueTime ?? '', duration: r.durationMin ?? 0 })}
               aria-label={tl('{v0}: düzenle', { v0: r.title })}
               className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-muted hover:text-fg hover:bg-surface-2"
             >
@@ -166,6 +177,24 @@ export function RoutineTasks({ routines }: { routines: Task[] }) {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+            </label>
+            <label className="min-h-[40px] flex items-center gap-1.5 bg-surface border border-line-strong rounded-lg px-2.5 text-xs text-subtle">
+              <Timer className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <select
+                value={draft.duration}
+                onChange={(e) => setDraft({ ...draft, duration: Number(e.target.value) })}
+                className="bg-transparent text-xs text-fg focus:outline-none"
+                aria-label={tl('Süre (isteğe bağlı)')}
+              >
+                <option value={0}>{tl('Süre yok')}</option>
+                {[...new Set([...DURATIONS, ...(draft.duration ? [draft.duration] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((m) => (
+                    <option key={m} value={m}>
+                      {formatDuration(m)}
+                    </option>
+                  ))}
+              </select>
             </label>
           </div>
           {draft.repeat === 'haftalik' && (

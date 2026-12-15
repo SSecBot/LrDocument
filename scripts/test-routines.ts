@@ -1,7 +1,9 @@
 // Düzenli görevler: day and week rules (npx tsx scripts/test-routines.ts).
 import assert from 'node:assert/strict';
-import { cleanDays, isDoneFor, isDueOn, repeatLabel, weekStart, weekday } from '../src/lib/routines';
+import { cleanDays, endTime, isDoneFor, isDueOn, repeatLabel, weekStart, weekday } from '../src/lib/routines';
 
+assert.equal(endTime('17:00', 150), '19:30');
+assert.equal(endTime('23:30', 60), '00:30');
 assert.equal(weekday('2026-12-14'), 1); // Pazartesi
 assert.equal(weekday('2026-12-20'), 7); // Pazar
 assert.equal(weekStart('2026-12-20'), '2026-12-14');

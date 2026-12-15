@@ -9,7 +9,7 @@ import { hasCalendar, isHoliday } from './academic/grading';
 import { courseStudyStats, studyWarning } from './academic/study';
 import type { FinanceTransaction } from '@/types';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
-import { isDoneFor, isDueOn } from './routines';
+import { endTime, isDoneFor, isDueOn } from './routines';
 
 // ---------------------------------------------------------------------------
 // Reminders pushed to phones, tablets and computers while the app is closed:
@@ -206,7 +206,7 @@ async function routineReminders(userId: string, now: Now): Promise<number> {
     if (!isDueOn(t, now.date) || isDoneFor(t, now.date)) continue;
     const since = now.minutes - toMin(t.dueTime!);
     if (since < 0 || since >= CLASS_WINDOW_MIN) continue;
-    due.push({ key: `routine:${t.id}:${now.date}`, label: `${t.dueTime} ${t.title || 'Düzenli görev'}` });
+    due.push({ key: `routine:${t.id}:${now.date}`, label: `${t.dueTime}${t.durationMin ? `–${endTime(t.dueTime!, t.durationMin)}` : ''} ${t.title || 'Düzenli görev'}` });
   }
   return remind(
     userId,

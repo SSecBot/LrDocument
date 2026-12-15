@@ -141,6 +141,8 @@ model Task {
   repeatDays     String?
   /// Düzenli görev: the last day it was done (YYYY-MM-DD); "done today / this week" is derived from it.
   doneOn         String?
+  /// Düzenli görev: how long it takes, in minutes (5–1440); null = not set.
+  durationMin    Int?
   /// Display name of who added it (kurumsal: owner or member).
   createdBy      String?
   createdAt      DateTime  @default(now())

@@ -171,6 +171,7 @@ const ENTITIES: Record<string, EntityDef> = {
       repeat: isRoutine(d) ? (d.repeat as string) : null,
       repeatDays: d.repeat === 'haftalik' ? cleanDays(d.repeatDays) : null,
       doneOn: isRoutine(d) && typeof d.doneOn === 'string' && DATE_RE.test(d.doneOn) ? d.doneOn : null,
+      durationMin: isRoutine(d) && Number.isInteger(d.durationMin) && (d.durationMin as number) >= 5 && (d.durationMin as number) <= 1440 ? (d.durationMin as number) : null,
     }),
     createOnly: (_d, ctx) => ({ createdBy: ctx.author }),
   },

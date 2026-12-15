@@ -64,6 +64,16 @@ export function isDoneFor(t: RoutineLike, date: string): boolean {
   return oncePerWeek(t) ? weekStart(t.doneOn) === weekStart(date) : t.doneOn === date;
 }
 
+/** Süre choices in the form, in minutes. */
+export const DURATIONS = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480] as const;
+
+/** "17:00" + 150 min → "19:30" (past midnight it wraps: "23:30" + 60 → "00:30"). */
+export function endTime(time: string, minutes: number): string {
+  const [h, m] = time.split(':').map(Number);
+  const end = (((h * 60 + m + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+}
+
 /** Short Turkish description: "Her gün", "Her hafta", "Pzt, Çar". */
 export function repeatLabel(t: RoutineLike, tr: (s: string) => string = (s) => s): string {
   if (t.repeat === 'gunluk') return tr('Her gün');

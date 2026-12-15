@@ -42,6 +42,8 @@ export interface Task {
   repeatDays?: string | null;
   /** Düzenli görev: last day it was done (YYYY-MM-DD). */
   doneOn?: string | null;
+  /** Düzenli görev: how long it takes, in minutes. */
+  durationMin?: number | null;
   /** Who added it (shown in corporate workspaces) */
   createdBy?: string | null;
   createdAt: string;
